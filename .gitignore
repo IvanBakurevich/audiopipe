@@ -1,2 +1,12 @@
+# Python кэш и окружение
 __pycache__/
 *.py[cod]
+.venv/
+
+# Собранное приложение macOS
+AudioPipe.app/
+*.app/
+
+# Временные и системные файлы
+scratch.txt
+.DS_Store

@@ -7,8 +7,27 @@ class BridgeRunner: ObservableObject {
     @Published var logs: String = ""
     @Published var isRunning: Bool = false
 
-    private let pythonPath = "/Users/ivanbakureivch/Documents/Ect/AudioPipe/.venv/bin/python"
-    private let cliScriptPath = "/Users/ivanbakureivch/Documents/Ect/AudioPipe/cli.py"
+    // Ищем скрипт внутри самого бандла AudioPipe.app/Contents/Resources/python_core/cli.py
+    private var cliScriptPath: String? {
+        Bundle.main.path(forResource: "cli", ofType: "py", inDirectory: "python_core")
+    }
+
+    // Ищем Python: сначала в .venv внутри бандла (если упакован), затем в Homebrew / системных путях
+    private var pythonPath: String? {
+        var candidates: [String] = []
+
+        if let bundledVenvPython = Bundle.main.path(forResource: "python", ofType: nil, inDirectory: "python_core/.venv/bin") {
+            candidates.append(bundledVenvPython)
+        }
+
+        candidates.append(contentsOf: [
+            "/opt/homebrew/bin/python3",
+            "/usr/local/bin/python3",
+            "/usr/bin/python3"
+        ])
+
+        return candidates.first { FileManager.default.isExecutableFile(atPath: $0) }
+    }
 
     func pickPath(chooseDirectory: Bool, initialPath: String? = nil, completion: @escaping (String) -> Void) {
         let panel = NSOpenPanel()
@@ -28,29 +47,30 @@ class BridgeRunner: ObservableObject {
     }
 
     func execute(args: [String]) {
-        guard FileManager.default.fileExists(atPath: pythonPath) else {
-            logs = "❌ Не найден Python по пути:\n\(pythonPath)\nПроверьте виртуальное окружение .venv."
+        guard let script = cliScriptPath else {
+            logs = "❌ Внутри AudioPipe.app не найден встроенный скрипт cli.py.\nПересоберите приложение через build.sh."
             return
         }
-        guard FileManager.default.fileExists(atPath: cliScriptPath) else {
-            logs = "❌ Не найден скрипт диспетчера:\n\(cliScriptPath)"
+        guard let pyExec = pythonPath else {
+            logs = "❌ На этом Mac не найден интерпретатор Python 3 (проверены .venv, /opt/homebrew/bin/python3, /usr/local/bin/python3, /usr/bin/python3)."
             return
         }
 
         isRunning = true
         logs = ""
 
-        let pyExec = pythonPath
-        let script = cliScriptPath
+        let coreDir = URL(fileURLWithPath: script).deletingLastPathComponent().path
 
         Task.detached { [weak self] in
             let process = Process()
             process.executableURL = URL(fileURLWithPath: pyExec)
             process.arguments = [script] + args
+            process.currentDirectoryURL = URL(fileURLWithPath: coreDir)
 
             var env = ProcessInfo.processInfo.environment
             env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + (env["PATH"] ?? "")
             env["PYTHONUNBUFFERED"] = "1"
+            env["PYTHONPATH"] = coreDir
             process.environment = env
 
             let pipe = Pipe()

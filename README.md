@@ -4,55 +4,52 @@
 
 ---
 
-## 1. Обновление нативного приложения macOS (`AudioPipe.app`)
+## 1. Системные требования (для автономного `AudioPipe.app`)
 
-После любых изменений в файле интерфейса `native_mac/AudioPipeUI.swift` приложение необходимо перекомпилировать, чтобы правки попали внутрь бандла `.app`.
-
-> **Важно:** Если вы меняли только Python-код внутри `core/` или `cli.py`, перекомпиляция Swift **не требуется** — `AudioPipe.app` подхватит изменения автоматически при следующем запуске задачи.
-
-### Быстрая пересборка (после правок в `AudioPipeUI.swift`)
-Выполните в терминале из корневой папки проекта:
+Внутри `AudioPipe.app` зашиты только скрипты ядра (`cli.py` и `core/`), использующие стандартную библиотеку Python. Для полноценной работы всех вкладок на Mac должны быть установлены внешние CLI-утилиты (проще всего через [Homebrew](https://brew.sh)):
 
 ```bash
-swiftc -parse-as-library native_mac/AudioPipeUI.swift -o AudioPipe.app/Contents/MacOS/AudioPipe
+brew install python ffmpeg yt-dlp deno
 ```
 
-### Полная сборка с нуля (если папка `AudioPipe.app` была удалена)
-```bash
-mkdir -p AudioPipe.app/Contents/MacOS
-swiftc -parse-as-library native_mac/AudioPipeUI.swift -o AudioPipe.app/Contents/MacOS/AudioPipe
-
-cat << 'EOF' > AudioPipe.app/Contents/Info.plist
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://apple.com">
-<plist version="1.0">
-<dict>
-    <key>CFBundleExecutable</key>
-    <string>AudioPipe</string>
-    <key>CFBundleIdentifier</key>
-    <string>com.local.audiopipe</string>
-    <key>CFBundleName</key>
-    <string>AudioPipe</string>
-    <key>CFBundlePackageType</key>
-    <string>APPL</string>
-</dict>
-</plist>
-EOF
-```
+* **`python3`** — запуск встроенного ядра обработки.
+* **`ffmpeg`** — конвертация форматов и сборка медиапотоков.
+* **`yt-dlp`** — загрузка треков, видео и плейлистов.
+* **`deno`** — JS-движок, необходимый `yt-dlp` для корректного парсинга YouTube.
 
 ---
 
-## 2. Запуск веб-версии (Gradio)
+## 2. Сборка и установка нативного приложения (`AudioPipe.app`)
 
-Веб-интерфейс работает поверх того же самого ядра `core/` и запускается локально в браузере (порт `7860`).
+Так как `cli.py` и `core/` копируются внутрь бандла при компиляции, **пересборка требуется после любых изменений** — как в Swift-файлах (`native_mac/`), так и в Python-модулях (`core/`, `cli.py`).
+
+### Сборка `.app` из корня проекта
+```bash
+bash native_mac/build.sh
+```
+Скрипт автоматически скомпилирует все модули из `native_mac/` и `native_mac/Tabs/`, упакует иконку и вошьет актуальные `cli.py` и `core/` внутрь `AudioPipe.app/Contents/Resources/python_core/`.
+
+### Установка в «Программы» (`/Applications`)
+После сборки `AudioPipe.app` полностью автономен и не привязан к папке исходников:
+* **В Finder:** перетащите `AudioPipe.app` в папку **«Программы»** (с заменой, если обновляете).
+* **В терминале:**
+  ```bash
+  rm -rf /Applications/AudioPipe.app && cp -R AudioPipe.app /Applications/
+  ```
+
+---
+
+## 3. Запуск веб-версии (Gradio)
+
+Веб-интерфейс работает поверх того же ядра `core/` и запускается локально в браузере (порт `7860`).
 
 ### Запуск из терминала
 1. Перейдите в корень проекта и активируйте виртуальное окружение `.venv`:
    ```bash
-   cd /Users/ivanbakurevich/Documents/Ect/AudioPipe
+   cd /Users/ivanbakureivch/Documents/Ect/AudioPipe
    source .venv/bin/activate
    ```
-   *(Если `gradio` еще не установлен в новом `.venv`, установите его один раз: `pip install gradio`).*
+   *(Если `gradio` еще не установлен в `.venv`, установите его один раз: `pip install gradio`).*
 
 2. Запустите веб-приложение:
    ```bash
