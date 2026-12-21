@@ -1,0 +1,16 @@
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+ASSETS_DIR = BASE_DIR / "assets"
+ICON_PATH = str(ASSETS_DIR / "icon.png")
+
+# Единая рабочая папка по умолчанию для контента
+DEFAULT_CONTENT_DIR = str(Path.home() / "Documents" / "Ect" / "AudioPipeContents")
+
+# Общие константы форматов для всего проекта
+VIDEO_EXTS = {'.mp4', '.avi', '.mkv', '.mov', '.wmv', '.flv', '.webm'}
+AUDIO_EXTS = {'.m4a', '.aac', '.flac', '.wav', '.ogg', '.mp3'}
+SUPPORTED_EXTS = VIDEO_EXTS | AUDIO_EXTS
+
+TARGET_FORMATS = ["MP3", "M4A", "WAV", "FLAC"]

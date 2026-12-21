@@ -1,0 +1,70 @@
+import argparse
+from core.downloader import download_media
+from core.converter import convert_media_stream
+from core.renamer import format_track_numbers, undo_last_renaming
+
+
+def main():
+    parser = argparse.ArgumentParser(description="AudioPipe Core CLI Bridge")
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    # 1. Команда загрузки (yt-dlp)
+    dl_parser = subparsers.add_parser("download")
+    dl_parser.add_argument("--query", required=True)
+    dl_parser.add_argument("--mode", required=True)
+    dl_parser.add_argument("--out", required=True)
+
+    # 2. Команда конвертации (ffmpeg)
+    conv_parser = subparsers.add_parser("convert")
+    conv_parser.add_argument("--path", required=True)
+    conv_parser.add_argument("--format", required=True)
+    conv_parser.add_argument("--postfix", default="_FORMATTED")
+    conv_parser.add_argument("--in-current", action="store_true")
+
+    # 3. Команда нумерации (renamer)
+    ren_parser = subparsers.add_parser("rename")
+    ren_parser.add_argument("--path", required=True)
+    ren_parser.add_argument("--filter", default="ВСЕ АУДИО")
+    ren_parser.add_argument("--postfix", default="_ENUMERATED")
+    ren_parser.add_argument("--in-current", action="store_true")
+    ren_parser.add_argument("--dry-run", action="store_true")
+
+    # 4. Команда отката переименования (undo)
+    undo_parser = subparsers.add_parser("undo")
+    undo_parser.add_argument("--path", required=True)
+
+    args = parser.parse_args()
+
+    if args.command == "download":
+        print("⏳ Запуск загрузки...", flush=True)
+        result = download_media(args.query, args.mode, args.out)
+        print(result, flush=True)
+
+    elif args.command == "convert":
+        printed_lines = 0
+        for log_snapshot in convert_media_stream(args.path, args.format, args.postfix, args.in_current):
+            lines = log_snapshot.split("\n")
+            for line in lines[printed_lines:]:
+                print(line, flush=True)
+            printed_lines = len(lines)
+
+    elif args.command == "rename":
+        if not args.dry_run:
+            print("⏳ Сортировка и перенумерация...", flush=True)
+        result = format_track_numbers(
+            folder_path=args.path,
+            file_filter=args.filter,
+            folder_postfix=args.postfix,
+            save_in_current=args.in_current,
+            dry_run=args.dry_run
+        )
+        print(result, flush=True)
+
+    elif args.command == "undo":
+        print("⏳ Выполняется откат последнего переименования...", flush=True)
+        result = undo_last_renaming(args.path)
+        print(result, flush=True)
+
+
+if __name__ == "__main__":
+    main()
