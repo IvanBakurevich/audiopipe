@@ -1,7 +1,7 @@
 import SwiftUI
 
 // --- ВКЛАДКА 1: ЗАГРУЗКА МЕДИА ---
-struct DownloadTabView: View {
+struct DownloadYoutubeTabView: View {
     @ObservedObject var runner: BridgeRunner
     @State private var query: String = ""
     @State private var mode: String = "Только аудио (MP3, макс. качество)"

@@ -5,8 +5,8 @@ from core.utils import pick_folder
 from core.downloader import download_media
 
 
-def build_download_tab() -> None:
-    with gr.Tab("Загрузка медиа"):
+def build_download_youtube_tab() -> None:
+    with gr.Tab("Загрузка Youtube"):
         with gr.Group():
             url_input = gr.Textbox(
                 label="Ссылка или поисковый запрос",

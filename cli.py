@@ -2,7 +2,18 @@ import argparse
 from core.downloader import download_media
 from core.converter import convert_media_stream
 from core.renamer import format_track_numbers, undo_last_renaming
+from core.yellowwave_downloader import download_yellowwave_stream
+from core.yellowwave_client import YellowWaveConfig
+from core.config import YELLOWWAVE_NAMING_PATTERNS
 
+def _stream_generator_output(gen):
+    """Печатает только новые строки из генератора, возвращающего накопленный лог."""
+    printed_lines = 0
+    for log_snapshot in gen:
+        lines = log_snapshot.split("\n")
+        for line in lines[printed_lines:]:
+            print(line, flush=True)
+        printed_lines = len(lines)
 
 def main():
     parser = argparse.ArgumentParser(description="AudioPipe Core CLI Bridge")
@@ -14,14 +25,26 @@ def main():
     dl_parser.add_argument("--mode", required=True)
     dl_parser.add_argument("--out", required=True)
 
-    # 2. Команда конвертации (ffmpeg)
+    # 2. Команда загрузки YellowWave
+    yw_parser = subparsers.add_parser("yellow-wave")
+    yw_parser.add_argument("--url", required=True)
+    yw_parser.add_argument("--token", required=True)
+    yw_parser.add_argument("--out", required=True)
+    yw_parser.add_argument("--api-url", required=True)
+    yw_parser.add_argument("--web-url", required=True)
+    yw_parser.add_argument("--header-name", required=True)
+    yw_parser.add_argument("--header-val", required=True)
+    yw_parser.add_argument("--sign-key", required=True)
+    yw_parser.add_argument("--pattern", required=True)
+
+    # 3. Команда конвертации (ffmpeg)
     conv_parser = subparsers.add_parser("convert")
     conv_parser.add_argument("--path", required=True)
     conv_parser.add_argument("--format", required=True)
     conv_parser.add_argument("--postfix", default="_FORMATTED")
     conv_parser.add_argument("--in-current", action="store_true")
 
-    # 3. Команда нумерации (renamer)
+    # 4. Команда нумерации (renamer)
     ren_parser = subparsers.add_parser("rename")
     ren_parser.add_argument("--path", required=True)
     ren_parser.add_argument("--filter", default="ВСЕ АУДИО")
@@ -29,7 +52,7 @@ def main():
     ren_parser.add_argument("--in-current", action="store_true")
     ren_parser.add_argument("--dry-run", action="store_true")
 
-    # 4. Команда отката переименования (undo)
+    # 5. Команда отката переименования (undo)
     undo_parser = subparsers.add_parser("undo")
     undo_parser.add_argument("--path", required=True)
 
@@ -40,13 +63,28 @@ def main():
         result = download_media(args.query, args.mode, args.out)
         print(result, flush=True)
 
+    elif args.command == "yellow-wave":
+        config = YellowWaveConfig(
+            token=args.token,
+            api_base_url=args.api_url,
+            web_base_url=args.web_url,
+            client_header_name=args.header_name,
+            client_header_value=args.header_val,
+            sign_key=args.sign_key,
+        )
+        _stream_generator_output(
+            download_yellowwave_stream(
+                url=args.url,
+                config=config,
+                output_dir=args.out,
+                naming_pattern=args.pattern,
+            )
+        )
+
     elif args.command == "convert":
-        printed_lines = 0
-        for log_snapshot in convert_media_stream(args.path, args.format, args.postfix, args.in_current):
-            lines = log_snapshot.split("\n")
-            for line in lines[printed_lines:]:
-                print(line, flush=True)
-            printed_lines = len(lines)
+        _stream_generator_output(
+            convert_media_stream(args.path, args.format, args.postfix, args.in_current)
+        )
 
     elif args.command == "rename":
         if not args.dry_run:
@@ -56,7 +94,7 @@ def main():
             file_filter=args.filter,
             folder_postfix=args.postfix,
             save_in_current=args.in_current,
-            dry_run=args.dry_run
+            dry_run=args.dry_run,
         )
         print(result, flush=True)
 
@@ -64,7 +102,6 @@ def main():
         print("⏳ Выполняется откат последнего переименования...", flush=True)
         result = undo_last_renaming(args.path)
         print(result, flush=True)
-
 
 if __name__ == "__main__":
     main()

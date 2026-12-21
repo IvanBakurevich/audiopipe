@@ -2,6 +2,7 @@
 __pycache__/
 *.py[cod]
 .venv/
+.env
 
 # Собранное приложение macOS
 AudioPipe.app/

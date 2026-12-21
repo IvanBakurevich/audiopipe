@@ -7,12 +7,14 @@ class BridgeRunner: ObservableObject {
     @Published var logs: String = ""
     @Published var isRunning: Bool = false
 
+    private var activeProcess: Process?
+
     // Ищем скрипт внутри самого бандла AudioPipe.app/Contents/Resources/python_core/cli.py
     private var cliScriptPath: String? {
         Bundle.main.path(forResource: "cli", ofType: "py", inDirectory: "python_core")
     }
 
-    // Ищем Python: сначала в .venv внутри бандла (если упакован), затем в Homebrew / системных путях
+    // Ищем Python: сначала в .venv внутри бандла, затем в Homebrew / системных путях
     private var pythonPath: String? {
         var candidates: [String] = []
 
@@ -46,6 +48,12 @@ class BridgeRunner: ObservableObject {
         }
     }
 
+    func stop() {
+        guard let process = activeProcess, process.isRunning else { return }
+        // Посылаем SIGINT (эквивалент Ctrl+C), чтобы Python корректно удалил .tmp файл и вывел итог
+        kill(process.processIdentifier, SIGINT)
+    }
+
     func execute(args: [String]) {
         guard let script = cliScriptPath else {
             logs = "❌ Внутри AudioPipe.app не найден встроенный скрипт cli.py.\nПересоберите приложение через build.sh."
@@ -60,6 +68,13 @@ class BridgeRunner: ObservableObject {
         logs = ""
 
         let coreDir = URL(fileURLWithPath: script).deletingLastPathComponent().path
+        let depsDir = URL(fileURLWithPath: coreDir).appendingPathComponent("deps").path
+
+        var pythonPaths = [coreDir]
+        if FileManager.default.fileExists(atPath: depsDir) {
+            pythonPaths.append(depsDir)
+        }
+        let combinedPythonPath = pythonPaths.joined(separator: ":")
 
         Task.detached { [weak self] in
             let process = Process()
@@ -70,12 +85,16 @@ class BridgeRunner: ObservableObject {
             var env = ProcessInfo.processInfo.environment
             env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + (env["PATH"] ?? "")
             env["PYTHONUNBUFFERED"] = "1"
-            env["PYTHONPATH"] = coreDir
+            env["PYTHONPATH"] = combinedPythonPath
             process.environment = env
 
             let pipe = Pipe()
             process.standardOutput = pipe
             process.standardError = pipe
+
+            await MainActor.run { [weak self] in
+                self?.activeProcess = process
+            }
 
             let runner = self
             pipe.fileHandleForReading.readabilityHandler = { handle in
@@ -98,6 +117,7 @@ class BridgeRunner: ObservableObject {
 
             pipe.fileHandleForReading.readabilityHandler = nil
             await MainActor.run { [weak self] in
+                self?.activeProcess = nil
                 self?.isRunning = false
             }
         }

@@ -11,8 +11,12 @@ struct AudioPipeApp: App {
     var body: some Scene {
         WindowGroup {
             MainContentView()
+                // Задаем минимальный размер, меньше которого окно нельзя сжать,
+                // и разрешаем растягиваться на весь экран (.infinity)
+                .frame(minWidth: 900, maxWidth: .infinity, minHeight: 650, maxHeight: .infinity)
         }
-        .windowResizability(.contentSize)
+        // Начальный размер окна при первом запуске
+        .defaultSize(width: 720, height: 600)
     }
 }
 
@@ -22,7 +26,6 @@ struct MainContentView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            // Заголовок как в ui/layout.py
             HStack(spacing: 12) {
                 if let appIcon = NSApp.applicationIconImage {
                     Image(nsImage: appIcon)
@@ -41,8 +44,11 @@ struct MainContentView: View {
             }
 
             TabView {
-                DownloadTabView(runner: runner)
-                    .tabItem { Label("Загрузка медиа", systemImage: "arrow.down.circle") }
+                DownloadYoutubeTabView(runner: runner)
+                    .tabItem { Label("Загрузка Youtube", systemImage: "arrow.down.circle") }
+
+                DownloadYellowWaveTabView(runner: runner)
+                    .tabItem { Label("Загрузка YellowWave", systemImage: "music.note.list") }
 
                 ConvertTabView(runner: runner)
                     .tabItem { Label("Конвертация медиа", systemImage: "arrow.triangle.2.circlepath") }
@@ -50,7 +56,7 @@ struct MainContentView: View {
                 RenameTabView(runner: runner)
                     .tabItem { Label("Нумерация треков", systemImage: "list.number") }
             }
-            .frame(height: 265)
+            .frame(height: 275)
 
             Divider()
 
@@ -88,6 +94,5 @@ struct MainContentView: View {
             }
         }
         .padding(20)
-        .frame(width: 720, height: 610)
     }
 }

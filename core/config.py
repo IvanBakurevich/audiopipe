@@ -5,6 +5,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 ASSETS_DIR = BASE_DIR / "assets"
 ICON_PATH = str(ASSETS_DIR / "icon.png")
 
+ENV_PATH = BASE_DIR / ".env"
+
 # Единая рабочая папка по умолчанию для контента
 DEFAULT_CONTENT_DIR = str(Path.home() / "Documents" / "Ect" / "AudioPipeContents")
 
@@ -14,3 +16,10 @@ AUDIO_EXTS = {'.m4a', '.aac', '.flac', '.wav', '.ogg', '.mp3'}
 SUPPORTED_EXTS = VIDEO_EXTS | AUDIO_EXTS
 
 TARGET_FORMATS = ["MP3", "M4A", "WAV", "FLAC"]
+
+YELLOWWAVE_NAMING_PATTERNS = [
+    "001 - Исполнитель - Название",
+    "001 - Название",
+    "Исполнитель - Название",
+    "Название",
+]

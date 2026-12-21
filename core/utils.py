@@ -1,7 +1,7 @@
 import os
 import subprocess
 
-from core.config import DEFAULT_CONTENT_DIR
+from core.config import DEFAULT_CONTENT_DIR, ENV_PATH
 
 
 def clean_path(path_str: str) -> str:
@@ -27,3 +27,18 @@ def pick_folder() -> str:
     script = f'POSIX path of (choose folder with prompt "Выберите папку" default location POSIX file "{start_dir}")'
     res = subprocess.run(["osascript", "-e", script], capture_output=True, text=True)
     return res.stdout.strip()
+
+def load_env_config() -> dict[str, str]:
+    """Читает пары KEY=VALUE из файла .env в корне проекта."""
+    env_path = ENV_PATH
+    if not env_path.is_file():
+        return {}
+
+    result: dict[str, str] = {}
+    for line in env_path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        result[key.strip()] = value.strip().strip("'\"")
+    return result

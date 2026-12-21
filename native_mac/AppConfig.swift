@@ -13,4 +13,11 @@ enum AppConfig {
 
     static let targetFormats = ["MP3", "M4A", "WAV", "FLAC"]
     static let renameFilters = ["ВСЕ АУДИО", "ВСЕ МЕДИА (АУДИО + ВИДЕО)"] + targetFormats
+
+    static let yellowWaveNamingPatterns = [
+        "001 - Исполнитель - Название",
+        "001 - Название",
+        "Исполнитель - Название",
+        "Название"
+    ]
 }
