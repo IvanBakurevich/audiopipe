@@ -23,3 +23,8 @@ YELLOWWAVE_NAMING_PATTERNS = [
     "Исполнитель - Название",
     "Название",
 ]
+
+YELLOWWAVE_QUALITY_MODES = [
+    "Lossless (FLAC / AAC)",
+    "MP3 (до 320 kbps)",
+]

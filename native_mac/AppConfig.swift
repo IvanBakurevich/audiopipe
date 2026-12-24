@@ -20,4 +20,10 @@ enum AppConfig {
         "Исполнитель - Название",
         "Название"
     ]
+
+    static let yellowWaveQualityModes = [
+    "Lossless (FLAC / AAC)",
+    "MP3 (до 320 kbps)"
+    ]   
+
 }

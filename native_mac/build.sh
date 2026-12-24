@@ -27,7 +27,7 @@ if [ ! -x "$PYTHON_BIN" ]; then
     PYTHON_BIN="$(which python3)"
 fi
 
-"$PYTHON_BIN" -m pip install --quiet --target "$EMBEDDED_DEPS" pycryptodome mutagen
+"$PYTHON_BIN" -m pip install --quiet --target "$EMBEDDED_DEPS" requests pycryptodome mutagen
 
 # 5. Генерируем Info.plist
 cat << 'EOF' > "$APP_BUNDLE/Contents/Info.plist"

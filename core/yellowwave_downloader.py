@@ -30,7 +30,7 @@ from mutagen.id3._specs import ID3TimeStamp
 from mutagen.mp3 import MP3
 from mutagen.mp4 import MP4
 
-from core.config import YELLOWWAVE_NAMING_PATTERNS
+from core.config import YELLOWWAVE_NAMING_PATTERNS, YELLOWWAVE_QUALITY_MODES
 from core.yellowwave_client import (YellowWaveApiClient, YellowWaveConfig)
 from core.utils import clean_path
 
@@ -147,13 +147,21 @@ class TrackMeta:
         )
 
 
-def _get_stream_info(client: YellowWaveApiClient, track_id: str, sign_key: str) -> StreamDownloadInfo:
-    """Запрашивает ссылку на аудиопоток максимального качества (lossless с фолбэком)."""
+def _get_stream_info(
+    client: YellowWaveApiClient,
+    track_id: str,
+    sign_key: str,
+    audio_format: str,
+) -> StreamDownloadInfo:
+    """Запрашивает ссылку на аудиопоток в выбранном режиме качества (Lossless или MP3)."""
+    is_mp3_only = audio_format == "MP3 (до 320 kbps)"
+    codecs_param = "mp3" if is_mp3_only else ",".join(CODEC_FORMAT_MAP.keys())
+
     params = {
         "ts": int(time.time()),
         "trackId": track_id,
         "quality": "lossless",
-        "codecs": ",".join(CODEC_FORMAT_MAP.keys()),
+        "codecs": codecs_param,
         "transports": "encraw",
     }
     raw_sign_str = "".join(str(v) for v in params.values()).replace(",", "")
@@ -183,6 +191,7 @@ def _get_stream_info(client: YellowWaveApiClient, track_id: str, sign_key: str) 
         decryption_key=info.get("key"),
         bitrate=info.get("bitrate", 0),
     )
+
 
 
 def _fetch_and_decrypt_audio(client: YellowWaveApiClient, stream_info: StreamDownloadInfo) -> bytes:
@@ -403,6 +412,7 @@ def download_yellowwave_stream(
     config: YellowWaveConfig,
     output_dir: str,
     naming_pattern: str,
+    audio_format: str,
 ) -> Generator[str, None, None]:
     """Потоковый загрузчик треков и плейлистов YellowWave с поддержкой безопасной остановки."""
     if not url or not url.strip():
@@ -428,6 +438,10 @@ def download_yellowwave_stream(
 
     if naming_pattern not in YELLOWWAVE_NAMING_PATTERNS:
         yield f"Недопустимый шаблон имени файла: {naming_pattern}"
+        return
+
+    if audio_format not in YELLOWWAVE_QUALITY_MODES:
+        yield f"Недопустимый формат качества: {audio_format}"
         return
 
     base_dir = Path(clean_out)
@@ -468,7 +482,7 @@ def download_yellowwave_stream(
                 yield "\n".join(logs)
                 continue
 
-            stream_info = _get_stream_info(client, track.id, config.sign_key)
+            stream_info = _get_stream_info(client, track.id, config.sign_key, audio_format)
             filename = _build_track_filename(
                 track=track,
                 index=idx,

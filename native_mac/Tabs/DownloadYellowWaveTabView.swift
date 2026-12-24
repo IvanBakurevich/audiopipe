@@ -7,6 +7,7 @@ struct DownloadYellowWaveTabView: View {
     @State private var url: String = ""
     @State private var saveDir: String = AppConfig.defaultContentDir
     @State private var namingPattern: String = AppConfig.yellowWaveNamingPatterns[0]
+    @State private var audioFormat: String = AppConfig.yellowWaveQualityModes[0]
     @State private var showSecrets: Bool = false
 
     @AppStorage("yw_oauth_token") private var token: String = ""
@@ -61,9 +62,21 @@ struct DownloadYellowWaveTabView: View {
                                 ForEach(AppConfig.yellowWaveNamingPatterns, id: \.self) { Text($0) }
                             }
                             .labelsHidden()
-                            .frame(width: 240)
+                            .frame(width: 210)
+                        }
+
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Формат аудио")
+                                .font(.caption.bold())
+                                .foregroundColor(.secondary)
+                            Picker("", selection: $audioFormat) {
+                                ForEach(AppConfig.yellowWaveQualityModes, id: \.self) { Text($0) }
+                            }
+                            .labelsHidden()
+                            .frame(width: 175)
                         }
                     }
+
                 }
                 .padding(4)
             }
@@ -178,7 +191,8 @@ struct DownloadYellowWaveTabView: View {
                         "--header-name", clientHeaderName,
                         "--header-val", clientHeaderValue,
                         "--sign-key", signKey,
-                        "--pattern", namingPattern
+                        "--pattern", namingPattern,
+                        "--format", audioFormat
                     ])
                 }) {
                     Text(runner.isRunning ? "Выполняется..." : "Начать загрузку")

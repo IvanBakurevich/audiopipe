@@ -10,6 +10,7 @@ AudioPipe.app/
 
 # Временные и системные файлы
 scratch.txt
+secret.txt
 .DS_Store
 
 .vscode

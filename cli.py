@@ -36,6 +36,7 @@ def main():
     yw_parser.add_argument("--header-val", required=True)
     yw_parser.add_argument("--sign-key", required=True)
     yw_parser.add_argument("--pattern", required=True)
+    yw_parser.add_argument("--format", required=True)
 
     # 3. Команда конвертации (ffmpeg)
     conv_parser = subparsers.add_parser("convert")
@@ -78,6 +79,7 @@ def main():
                 config=config,
                 output_dir=args.out,
                 naming_pattern=args.pattern,
+                audio_format=args.format
             )
         )
 
