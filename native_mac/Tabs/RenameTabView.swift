@@ -1,24 +1,60 @@
 import SwiftUI
 
-// --- ВКЛАДКА 3: НУМЕРАЦИЯ ТРЕКОВ ---
+// --- ВКЛАДКА 4: НУМЕРАЦИЯ ТРЕКОВ ---
 struct RenameTabView: View {
     @ObservedObject var runner: BridgeRunner
     @State private var folderPath: String = AppConfig.defaultContentDir
-    @State private var fileFilter: String = "ВСЕ АУДИО"
+    @State private var fileFilter: AppConfig.MediaFileFilter = .allAudio
     @State private var postfix: String = "_ENUMERATED"
     @State private var saveInCurrent: Bool = false
     @State private var dryRun: Bool = false
 
     @State private var showInPlaceAlert: Bool = false
     @State private var showUndoAlert: Bool = false
+    @State private var showFormatsPopover: Bool = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             GroupBox {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Исходная директория")
-                        .font(.caption.bold())
-                        .foregroundColor(.secondary)
+                    HStack(spacing: 6) {
+                        Text("Исходная директория")
+                            .font(.caption.bold())
+                            .foregroundColor(.secondary)
+
+                        Button(action: {
+                            showFormatsPopover.toggle()
+                        }) {
+                            Image(systemName: "questionmark.circle")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                        .buttonStyle(.borderless)
+                        .help("Показать список поддерживаемых форматов")
+                        .popover(isPresented: $showFormatsPopover, arrowEdge: .trailing) {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text("Поддерживаемые форматы")
+                                    .font(.headline)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("🎵 Аудио:")
+                                        .font(.caption.bold())
+                                    Text(".mp3, .m4a, .aac, .flac, .wav, .ogg")
+                                        .font(.caption)
+                                        .foregroundColor(.secondary)
+                                }
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("🎬 Видео:")
+                                        .font(.caption.bold())
+                                    Text(".mp4, .avi, .mkv, .mov, .wmv, .flv, .webm")
+                                        .font(.caption)
+                                        .foregroundColor(.secondary)
+                                }
+                            }
+                            .padding(12)
+                            .frame(width: 320)
+                        }
+                    }
+
                     HStack {
                         TextField("Укажите путь к директории...", text: $folderPath)
                             .textFieldStyle(.roundedBorder)
@@ -32,27 +68,40 @@ struct RenameTabView: View {
 
             GroupBox {
                 VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 16) {
-                        VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .top, spacing: 24) {
+                        VStack(alignment: .leading, spacing: 3) {
                             Text("Фильтр файлов")
                                 .font(.caption.bold())
                                 .foregroundColor(.secondary)
                             Picker("", selection: $fileFilter) {
-                                ForEach(AppConfig.renameFilters, id: \.self) { Text($0) }
+                                ForEach(AppConfig.MediaFileFilter.allCases) { filter in
+                                    Text(filter.label).tag(filter)
+                                }
                             }
                             .labelsHidden()
-                            .frame(width: 240)
-                        }
+                            .frame(width: 220)
 
-                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Форматы: \(fileFilter.extensionsHint)")
+                                .font(.caption2)
+                                .foregroundColor(.secondary)
+                        }
+                        .frame(width: 285, alignment: .leading)
+
+                        VStack(alignment: .leading, spacing: 3) {
                             Text("Суффикс новой директории")
                                 .font(.caption.bold())
                                 .foregroundColor(.secondary)
                             TextField("_ENUMERATED", text: $postfix)
                                 .textFieldStyle(.roundedBorder)
+                                .frame(width: 180)
                                 .disabled(saveInCurrent)
                         }
+                        .opacity(saveInCurrent ? 0.55 : 1.0)
+
+                        Spacer()
                     }
+
+                    Divider()
 
                     HStack(spacing: 24) {
                         VStack(alignment: .leading, spacing: 2) {
@@ -72,8 +121,6 @@ struct RenameTabView: View {
                 }
                 .padding(4)
             }
-
-            Spacer()
 
             HStack(spacing: 12) {
                 Button(action: {
@@ -101,7 +148,7 @@ struct RenameTabView: View {
                 .disabled(runner.isRunning || folderPath.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }
-        .padding(.top, 8)
+        .padding(.top, 6)
         .alert("Переименовать исходные файлы на месте?", isPresented: $showInPlaceAlert) {
             Button("Отмена", role: .cancel) { }
             Button("Переименовать", role: .destructive) {
@@ -124,7 +171,7 @@ struct RenameTabView: View {
         var args = [
             "rename",
             "--path", folderPath,
-            "--filter", fileFilter,
+            "--filter", fileFilter.rawValue,
             "--postfix", postfix
         ]
         if saveInCurrent { args.append("--in-current") }

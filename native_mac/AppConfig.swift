@@ -11,8 +11,63 @@ enum AppConfig {
         return url.path
     }
 
-    static let targetFormats = ["MP3", "M4A", "WAV", "FLAC"]
-    static let renameFilters = ["ВСЕ АУДИО", "ВСЕ МЕДИА (АУДИО + ВИДЕО)"] + targetFormats
+
+    enum TargetAudioFormat: String, CaseIterable, Identifiable {
+    case mp3 = "mp3"
+    case m4a = "m4a"
+    case wav = "wav"
+    case flac = "flac"
+
+    var id: String { rawValue }
+    var label: String { rawValue.uppercased() }
+
+    var qualityHint: String {
+        switch self {
+        case .mp3: return "Качество: максимальное (VBR ~256 kbps)"
+        case .m4a: return "Кодек: AAC 256 kbps"
+        case .flac: return "Формат без потерь (Lossless)"
+        case .wav: return "Несжатый поток (PCM)"
+        }
+    }
+}
+
+
+    enum MediaFileFilter: String, CaseIterable, Identifiable {
+        case allAudio = "all_audio"
+        case allVideo = "all_video"
+        case allMedia = "all_media"
+        case mp3 = "mp3"
+        case m4a = "m4a"
+        case flac = "flac"
+        case wav = "wav"
+        case ogg = "ogg"
+        case aac = "aac"
+
+        var id: String { rawValue }
+
+        var label: String {
+            switch self {
+            case .allAudio: return "Все аудио"
+            case .allVideo: return "Все видео"
+            case .allMedia: return "Все медиа"
+            case .mp3: return "MP3"
+            case .m4a: return "M4A"
+            case .flac: return "FLAC"
+            case .wav: return "WAV"
+            case .ogg: return "OGG"
+            case .aac: return "AAC"
+            }
+        }
+
+        var extensionsHint: String {
+            switch self {
+            case .allAudio: return ".mp3, .m4a, .aac, .flac, .wav, .ogg"
+            case .allVideo: return ".mp4, .avi, .mkv, .mov, .wmv, .flv, .webm"
+            case .allMedia: return "Все поддерживаемые аудио и видео"
+            default: return ".\(rawValue)"
+            }
+        }
+    }
 
     enum TrackNamingPattern: String, CaseIterable, Identifiable {
         case indexArtistTitle = "index_artist_title"
@@ -60,5 +115,5 @@ enum AppConfig {
             case .mp3: return "MP3 (до 320 kbps)"
             }
         }
-    }  
+    }
 }

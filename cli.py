@@ -1,10 +1,17 @@
-import argparse
 import sys
+from pathlib import Path
+
+deps_dir = Path(__file__).resolve().parent / "deps"
+if deps_dir.is_dir():
+    sys.path.insert(0, str(deps_dir))
+
+import argparse
 from core.downloader import download_media
 from core.converter import convert_media_stream
 from core.renamer import format_track_numbers, undo_last_renaming
 from core.yellowwave_downloader import download_yellowwave_stream
 from core.yellowwave_client import YellowWaveConfig
+
 
 def _stream_generator_output(gen):
     """Печатает только новые строки из генератора, возвращающего накопленный лог."""
@@ -14,6 +21,7 @@ def _stream_generator_output(gen):
         for line in lines[printed_lines:]:
             print(line, flush=True)
         printed_lines = len(lines)
+
 
 def main():
     parser = argparse.ArgumentParser(description="AudioPipe Core CLI Bridge")
@@ -43,9 +51,12 @@ def main():
     # 3. Команда конвертации (ffmpeg)
     conv_parser = subparsers.add_parser("convert")
     conv_parser.add_argument("--path", required=True)
+    conv_parser.add_argument("--filter", default="all_audio")
     conv_parser.add_argument("--format", required=True)
     conv_parser.add_argument("--postfix", default="_FORMATTED")
     conv_parser.add_argument("--in-current", action="store_true")
+    conv_parser.add_argument("--delete-source", action="store_true")
+    conv_parser.add_argument("--dry-run", action="store_true")
 
     # 4. Команда нумерации (renamer)
     ren_parser = subparsers.add_parser("rename")
@@ -60,7 +71,6 @@ def main():
     undo_parser.add_argument("--path", required=True)
 
     args = parser.parse_args()
-    # print(f"ARGV: {sys.argv}", flush=True)
 
     if args.command == "download":
         print("⏳ Запуск загрузки...", flush=True)
@@ -90,7 +100,15 @@ def main():
 
     elif args.command == "convert":
         _stream_generator_output(
-            convert_media_stream(args.path, args.format, args.postfix, args.in_current)
+            convert_media_stream(
+                input_path=args.path,
+                target_format=args.format,
+                folder_postfix=args.postfix,
+                save_in_current=args.in_current,
+                file_filter=args.filter,
+                delete_source=args.delete_source,
+                dry_run=args.dry_run,
+            )
         )
 
     elif args.command == "rename":
@@ -109,6 +127,7 @@ def main():
         print("⏳ Выполняется откат последнего переименования...", flush=True)
         result = undo_last_renaming(args.path)
         print(result, flush=True)
+
 
 if __name__ == "__main__":
     main()
