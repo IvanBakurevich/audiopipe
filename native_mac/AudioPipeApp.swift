@@ -13,7 +13,8 @@ struct AudioPipeApp: App {
             MainContentView()
                 // Задаем минимальный размер, меньше которого окно нельзя сжать,
                 // и разрешаем растягиваться на весь экран (.infinity)
-                .frame(minWidth: 900, maxWidth: .infinity, minHeight: 650, maxHeight: .infinity)
+                .frame(minWidth: 900, maxWidth: .infinity, minHeight: 720, maxHeight: .infinity)
+
         }
         // Начальный размер окна при первом запуске
         .defaultSize(width: 720, height: 600)
@@ -57,6 +58,7 @@ struct MainContentView: View {
                     .tabItem { Label("Нумерация треков", systemImage: "list.number") }
             }
             .frame(height: 275)
+            .fixedSize(horizontal: false, vertical: true)
 
             Divider()
 
