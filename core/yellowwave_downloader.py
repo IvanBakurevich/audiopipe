@@ -30,9 +30,9 @@ from mutagen.id3._specs import ID3TimeStamp
 from mutagen.mp3 import MP3
 from mutagen.mp4 import MP4
 
-from core.config import YELLOWWAVE_NAMING_PATTERNS, YELLOWWAVE_QUALITY_MODES
+from core.config import PlaylistFolderPattern, TrackNamingPattern, YellowWaveAudioFormat
 from core.yellowwave_client import (YellowWaveApiClient, YellowWaveConfig)
-from core.utils import clean_path
+from core.utils import clean_path, _parse_enum_arg
 
 TRACK_URL_RE = re.compile(r"track/(\d+)")
 PLAYLIST_UUID_URL_RE = re.compile(r"playlists/([\w\-.]+)$")
@@ -151,10 +151,10 @@ def _get_stream_info(
     client: YellowWaveApiClient,
     track_id: str,
     sign_key: str,
-    audio_format: str,
+    audio_format: YellowWaveAudioFormat,
 ) -> StreamDownloadInfo:
     """Запрашивает ссылку на аудиопоток в выбранном режиме качества (Lossless или MP3)."""
-    is_mp3_only = audio_format == "MP3 (до 320 kbps)"
+    is_mp3_only = audio_format == YellowWaveAudioFormat.MP3
     codecs_param = "mp3" if is_mp3_only else ",".join(CODEC_FORMAT_MAP.keys())
 
     params = {
@@ -221,7 +221,7 @@ def _extract_playlist_track_ids(tracks_raw: list) -> list[str]:
     ]
 
 
-def _fetch_playlist_target(client: YellowWaveApiClient, playlist_uuid: str) -> ResolvedTarget:
+def _fetch_playlist_target(client: YellowWaveApiClient, playlist_uuid: str, create_subfolder: bool, folder_pattern: PlaylistFolderPattern) -> ResolvedTarget:
     """Запрашивает метаданные плейлиста по UUID и формирует цель для скачивания."""
     playlist_data = client.get_json(f"/playlist/{playlist_uuid}")
     if not isinstance(playlist_data, dict):
@@ -229,8 +229,7 @@ def _fetch_playlist_target(client: YellowWaveApiClient, playlist_uuid: str) -> R
 
     raw_title = playlist_data.get("title")
     title = raw_title.strip() if isinstance(raw_title, str) and raw_title.strip() else f"playlist_{playlist_uuid}"
-    timestamp = dt.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    folder_name = f"{_sanitize_filename(title)} - {timestamp}"
+    folder_name = _build_playlist_folder_name(title, folder_pattern) if create_subfolder else None
 
     track_ids = _extract_playlist_track_ids(playlist_data.get("tracks") or [])
     if not track_ids:
@@ -242,8 +241,20 @@ def _fetch_playlist_target(client: YellowWaveApiClient, playlist_uuid: str) -> R
         track_ids=track_ids,
     )
 
+def _build_playlist_folder_name(title: str, pattern: PlaylistFolderPattern) -> str:
+    """Формирует имя подпапки плейлиста по выбранному шаблону."""
+    clean_title = _sanitize_filename(title)
+    iso_timestamp = dt.datetime.now().strftime("%Y-%m-%dT%H-%M-%S")
 
-def _resolve_yellowwave_target(client: YellowWaveApiClient, url: str) -> ResolvedTarget:
+    match pattern:
+            case PlaylistFolderPattern.TITLE:
+                return clean_title
+            case PlaylistFolderPattern.DATETIME_TITLE:
+                return f"{iso_timestamp} - {clean_title}"
+            case PlaylistFolderPattern.TITLE_DATETIME:
+                return f"{clean_title} - {iso_timestamp}"
+
+def _resolve_yellowwave_target(client: YellowWaveApiClient, url: str, create_subfolder: bool, folder_pattern: PlaylistFolderPattern) -> ResolvedTarget:
     """Определяет тип ссылки (плейлист или одиночный трек) и возвращает цель загрузки."""
     parsed_path = urlparse(url.strip()).path
 
@@ -255,7 +266,7 @@ def _resolve_yellowwave_target(client: YellowWaveApiClient, url: str) -> Resolve
         )
 
     if playlist_match := PLAYLIST_UUID_URL_RE.search(parsed_path):
-        return _fetch_playlist_target(client, playlist_match.group(1))
+        return _fetch_playlist_target(client, playlist_match.group(1), create_subfolder, folder_pattern)
 
     raise ValueError(
         "Неподдерживаемый формат ссылки. Укажите ссылку на плейлист (/playlists/...) или трек (/track/...)."
@@ -283,7 +294,7 @@ def _format_full_title(item: TrackMeta | AlbumMeta) -> str:
 def _build_track_filename(
     track: TrackMeta,
     index: int,
-    naming_pattern: str,
+    naming_pattern: TrackNamingPattern,
     is_playlist: bool,
     extension: str,
 ) -> str:
@@ -293,8 +304,14 @@ def _build_track_filename(
 
     clean_artist = _sanitize_filename(", ".join(track.artists)) if track.artists else "Unknown Artist"
 
-    use_number = is_playlist and naming_pattern.startswith("001 - ")
-    include_artist = "Исполнитель" in naming_pattern
+    use_number = is_playlist and naming_pattern in (
+        TrackNamingPattern.INDEX_ARTIST_TITLE,
+        TrackNamingPattern.INDEX_TITLE,
+    )
+    include_artist = naming_pattern in (
+        TrackNamingPattern.INDEX_ARTIST_TITLE,
+        TrackNamingPattern.ARTIST_TITLE,
+    )
 
     parts: list[str] = []
     if use_number:
@@ -413,6 +430,8 @@ def download_yellowwave_stream(
     output_dir: str,
     naming_pattern: str,
     audio_format: str,
+    create_playlist_subfolder: bool,
+    playlist_folder_pattern: str,
 ) -> Generator[str, None, None]:
     """Потоковый загрузчик треков и плейлистов YellowWave с поддержкой безопасной остановки."""
     if not url or not url.strip():
@@ -436,13 +455,27 @@ def download_yellowwave_stream(
         yield "Укажите корректную директорию сохранения"
         return
 
-    if naming_pattern not in YELLOWWAVE_NAMING_PATTERNS:
-        yield f"Недопустимый шаблон имени файла: {naming_pattern}"
+    track_naming_pattern_value, err = _parse_enum_arg(
+        TrackNamingPattern, naming_pattern, "Шаблон имени файла"
+    )
+    if err is not None:
+        yield err
         return
 
-    if audio_format not in YELLOWWAVE_QUALITY_MODES:
-        yield f"Недопустимый формат качества: {audio_format}"
+    audio_format_value, err = _parse_enum_arg(
+        YellowWaveAudioFormat, audio_format, "Формат аудио"
+    )
+    if err is not None:
+        yield err
         return
+
+    playlist_folder_pattern_value: PlaylistFolderPattern | None = None
+    if create_playlist_subfolder:
+        playlist_folder_pattern_value, err = _parse_enum_arg(PlaylistFolderPattern, playlist_folder_pattern, "Имя подпапки")
+        if err is not None:
+            yield err
+            return
+
 
     base_dir = Path(clean_out)
     base_dir.mkdir(parents=True, exist_ok=True)
@@ -452,7 +485,8 @@ def download_yellowwave_stream(
 
     try:
         client = YellowWaveApiClient(config=config)
-        target = _resolve_yellowwave_target(client, url)
+        target = _resolve_yellowwave_target(client, url, create_playlist_subfolder, playlist_folder_pattern_value)
+
     except Exception as e:
         yield f"Ошибка инициализации или разбора ссылки:\n{e}"
         return
@@ -482,11 +516,11 @@ def download_yellowwave_stream(
                 yield "\n".join(logs)
                 continue
 
-            stream_info = _get_stream_info(client, track.id, config.sign_key, audio_format)
+            stream_info = _get_stream_info(client, track.id, config.sign_key, audio_format_value)
             filename = _build_track_filename(
                 track=track,
                 index=idx,
-                naming_pattern=naming_pattern,
+                naming_pattern=track_naming_pattern_value,
                 is_playlist=target.is_playlist,
                 extension=stream_info.file_format.extension,
             )

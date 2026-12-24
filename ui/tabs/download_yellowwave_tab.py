@@ -1,8 +1,27 @@
 import gradio as gr
-from core.config import DEFAULT_CONTENT_DIR, YELLOWWAVE_NAMING_PATTERNS
+from core.config import DEFAULT_CONTENT_DIR, PlaylistFolderPattern, TrackNamingPattern, YellowWaveAudioFormat
 from core.utils import load_env_config, pick_folder
 from core.yellowwave_client import YellowWaveConfig
 from core.yellowwave_downloader import download_yellowwave_stream
+
+TRACK_PATTERN_CHOICES = [
+    ("001 - Исполнитель - Название", TrackNamingPattern.INDEX_ARTIST_TITLE),
+    ("001 - Название", TrackNamingPattern.INDEX_TITLE),
+    ("Исполнитель - Название", TrackNamingPattern.ARTIST_TITLE),
+    ("Название", TrackNamingPattern.TITLE),
+]
+
+QUALITY_MODE_CHOICES = [
+    ("Lossless (FLAC / AAC)", YellowWaveAudioFormat.LOSSLESS),
+    ("MP3 (до 320 kbps)", YellowWaveAudioFormat.MP3),
+]
+
+FOLDER_PATTERN_CHOICES = [
+    ("Название", PlaylistFolderPattern.TITLE),
+    ("Название — Дата и время", PlaylistFolderPattern.TITLE_DATETIME),
+    ("Дата и время — Название", PlaylistFolderPattern.DATETIME_TITLE),
+]
+
 
 def _run_gradio_yellowwave(
     url: str,
@@ -52,11 +71,11 @@ def build_download_yellowwave_tab() -> None:
                 )
                 btn_folder = gr.Button("📁 Выбрать папку", variant="secondary", scale=1)
                 naming_dropdown = gr.Dropdown(
-                    choices=YELLOWWAVE_NAMING_PATTERNS,
-                    value=YELLOWWAVE_NAMING_PATTERNS[0],
-                    label="Шаблон имени файла",
-                    scale=2
-                )
+                choices=TRACK_PATTERN_CHOICES,
+                value=TrackNamingPattern.INDEX_ARTIST_TITLE,
+                label="Шаблон имени файла",
+                scale=2
+)
 
         btn_folder.click(fn=lambda: pick_folder() or gr.skip(), outputs=save_dir_input)
 

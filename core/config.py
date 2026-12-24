@@ -1,3 +1,4 @@
+from enum import StrEnum
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -17,14 +18,19 @@ SUPPORTED_EXTS = VIDEO_EXTS | AUDIO_EXTS
 
 TARGET_FORMATS = ["MP3", "M4A", "WAV", "FLAC"]
 
-YELLOWWAVE_NAMING_PATTERNS = [
-    "001 - Исполнитель - Название",
-    "001 - Название",
-    "Исполнитель - Название",
-    "Название",
-]
 
-YELLOWWAVE_QUALITY_MODES = [
-    "Lossless (FLAC / AAC)",
-    "MP3 (до 320 kbps)",
-]
+class TrackNamingPattern(StrEnum):
+    INDEX_ARTIST_TITLE = "index_artist_title"
+    INDEX_TITLE = "index_title"
+    ARTIST_TITLE = "artist_title"
+    TITLE = "title"
+
+class PlaylistFolderPattern(StrEnum):
+    TITLE = "title"
+    TITLE_DATETIME = "title_datetime"
+    DATETIME_TITLE = "datetime_title"
+
+class YellowWaveAudioFormat(StrEnum):
+    LOSSLESS = "lossless"
+    MP3 = "mp3"
+

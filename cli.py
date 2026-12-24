@@ -1,10 +1,10 @@
 import argparse
+import sys
 from core.downloader import download_media
 from core.converter import convert_media_stream
 from core.renamer import format_track_numbers, undo_last_renaming
 from core.yellowwave_downloader import download_yellowwave_stream
 from core.yellowwave_client import YellowWaveConfig
-from core.config import YELLOWWAVE_NAMING_PATTERNS
 
 def _stream_generator_output(gen):
     """Печатает только новые строки из генератора, возвращающего накопленный лог."""
@@ -37,6 +37,8 @@ def main():
     yw_parser.add_argument("--sign-key", required=True)
     yw_parser.add_argument("--pattern", required=True)
     yw_parser.add_argument("--format", required=True)
+    yw_parser.add_argument("--create-playlist-folder", action="store_true")
+    yw_parser.add_argument("--playlist-folder-pattern")
 
     # 3. Команда конвертации (ffmpeg)
     conv_parser = subparsers.add_parser("convert")
@@ -58,6 +60,7 @@ def main():
     undo_parser.add_argument("--path", required=True)
 
     args = parser.parse_args()
+    # print(f"ARGV: {sys.argv}", flush=True)
 
     if args.command == "download":
         print("⏳ Запуск загрузки...", flush=True)
@@ -79,7 +82,9 @@ def main():
                 config=config,
                 output_dir=args.out,
                 naming_pattern=args.pattern,
-                audio_format=args.format
+                audio_format=args.format,
+                create_playlist_subfolder=args.create_playlist_folder,
+                playlist_folder_pattern=args.playlist_folder_pattern,
             )
         )
 

@@ -6,8 +6,10 @@ struct DownloadYellowWaveTabView: View {
 
     @State private var url: String = ""
     @State private var saveDir: String = AppConfig.defaultContentDir
-    @State private var namingPattern: String = AppConfig.yellowWaveNamingPatterns[0]
-    @State private var audioFormat: String = AppConfig.yellowWaveQualityModes[0]
+    @State private var trackNamingPattern: AppConfig.TrackNamingPattern = .indexArtistTitle
+    @State private var createPlaylistSubfolder: Bool = true
+    @State private var playlistFolderPattern: AppConfig.PlaylistFolderPattern = .datetimeTitle
+    @State private var audioFormat: AppConfig.YellowWaveAudioFormat = .mp3
     @State private var showSecrets: Bool = false
 
     @AppStorage("yw_oauth_token") private var token: String = ""
@@ -16,6 +18,10 @@ struct DownloadYellowWaveTabView: View {
     @AppStorage("yw_client_header_name") private var clientHeaderName: String = ""
     @AppStorage("yw_client_header_value") private var clientHeaderValue: String = ""
     @AppStorage("yw_sign_key") private var signKey: String = ""
+
+    private var isSingleTrackUrl: Bool {
+        url.range(of: #"/track/\d+"#, options: .regularExpression) != nil
+    }
 
     private var isFormInvalid: Bool {
         url.trimmingCharacters(in: .whitespaces).isEmpty
@@ -58,8 +64,10 @@ struct DownloadYellowWaveTabView: View {
                             Text("Шаблон имени файла")
                                 .font(.caption.bold())
                                 .foregroundColor(.secondary)
-                            Picker("", selection: $namingPattern) {
-                                ForEach(AppConfig.yellowWaveNamingPatterns, id: \.self) { Text($0) }
+                            Picker("", selection: $trackNamingPattern) {
+                                    ForEach(AppConfig.TrackNamingPattern.allCases) { pattern in
+                                    Text(pattern.label).tag(pattern)
+                                }
                             }
                             .labelsHidden()
                             .frame(width: 210)
@@ -70,11 +78,34 @@ struct DownloadYellowWaveTabView: View {
                                 .font(.caption.bold())
                                 .foregroundColor(.secondary)
                             Picker("", selection: $audioFormat) {
-                                ForEach(AppConfig.yellowWaveQualityModes, id: \.self) { Text($0) }
+                                    ForEach(AppConfig.YellowWaveAudioFormat.allCases) { pattern in
+                                    Text(pattern.label).tag(pattern)
+                                }
                             }
                             .labelsHidden()
                             .frame(width: 175)
                         }
+                    }
+                    HStack(spacing: 12) {
+                        Toggle("Создавать подпапку для плейлиста", isOn: $createPlaylistSubfolder)
+                            .toggleStyle(.checkbox)
+                            .disabled(isSingleTrackUrl)
+
+                        Spacer()
+
+                        HStack(spacing: 6) {
+                            Text("Имя подпапки:")
+                                .font(.caption.bold())
+                                .foregroundColor(.secondary)
+                            Picker("", selection: $playlistFolderPattern) {
+                                    ForEach(AppConfig.PlaylistFolderPattern.allCases) { pattern in
+                                    Text(pattern.label).tag(pattern)
+                                }
+                            }
+                            .labelsHidden()
+                            .frame(width: 280)
+                        }
+                        .disabled(isSingleTrackUrl || !createPlaylistSubfolder)
                     }
 
                 }
@@ -181,7 +212,7 @@ struct DownloadYellowWaveTabView: View {
 
             HStack(spacing: 12) {
                 Button(action: {
-                    runner.execute(args: [
+                    var args = [
                         "yellow-wave",
                         "--url", url,
                         "--token", token,
@@ -191,9 +222,13 @@ struct DownloadYellowWaveTabView: View {
                         "--header-name", clientHeaderName,
                         "--header-val", clientHeaderValue,
                         "--sign-key", signKey,
-                        "--pattern", namingPattern,
-                        "--format", audioFormat
-                    ])
+                        "--pattern", trackNamingPattern.rawValue,
+                        "--format", audioFormat.rawValue,
+                        "--playlist-folder-pattern", playlistFolderPattern.rawValue
+                    ]
+                    if createPlaylistSubfolder { args.append("--create-playlist-folder") }
+                    
+                    runner.execute(args: args)
                 }) {
                     Text(runner.isRunning ? "Выполняется..." : "Начать загрузку")
                         .frame(maxWidth: .infinity)

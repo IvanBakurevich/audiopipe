@@ -1,5 +1,7 @@
+from enum import StrEnum
 import os
 import subprocess
+from typing import overload
 
 from core.config import DEFAULT_CONTENT_DIR, ENV_PATH
 
@@ -42,3 +44,17 @@ def load_env_config() -> dict[str, str]:
         key, value = line.split("=", 1)
         result[key.strip()] = value.strip().strip("'\"")
     return result
+
+
+@overload
+def _parse_enum_arg[T: StrEnum](enum_cls: type[T], raw_value: T, label: str) -> tuple[T, None]: ...
+@overload
+def _parse_enum_arg[T: StrEnum](enum_cls: type[T], raw_value: str, label: str) -> tuple[T, None] | tuple[None, str]: ...
+
+def _parse_enum_arg[T: StrEnum](enum_cls: type[T], raw_value: str | T, label: str) -> tuple[T | None, str | None]:
+    """Возвращает (значение_enum, None) при успехе или (None, текст_ошибки) при провале."""
+    try:
+        return enum_cls(raw_value), None
+    except ValueError:
+        valid = ", ".join(item.value for item in enum_cls)
+        return None, f"Недопустимое значение для «{label}»: {raw_value}. Ожидалось: {valid}"
