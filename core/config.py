@@ -11,10 +11,14 @@ ENV_PATH = BASE_DIR / ".env"
 # Единая рабочая папка по умолчанию для контента
 DEFAULT_CONTENT_DIR = str(Path.home() / "Documents" / "Ect" / "AudioPipeContents")
 
+# Постфиксы по умолчанию для конвертации и нумерации
+DEFAULT_CONVERT_POSTFIX = "(Converted)"
+DEFAULT_ENUMERATE_POSTFIX = "(Enumerated)"
+
 # Общие константы форматов для всего проекта
-VIDEO_EXTS = {'.mp4', '.avi', '.mkv', '.mov', '.wmv', '.flv', '.webm'}
+VIDEO_EXTENSIONS = {'.mp4', '.avi', '.mkv', '.mov', '.wmv', '.flv', '.webm'}
 AUDIO_EXTS = {'.m4a', '.aac', '.flac', '.wav', '.ogg', '.mp3'}
-SUPPORTED_EXTS = VIDEO_EXTS | AUDIO_EXTS
+MEDIA_EXTENSIONS = VIDEO_EXTENSIONS | AUDIO_EXTS
 
 TARGET_FORMATS = ["MP3", "M4A", "WAV", "FLAC"]
 

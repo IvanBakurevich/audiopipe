@@ -8,7 +8,7 @@ if deps_dir.is_dir():
 import argparse
 from core.downloader import download_media
 from core.converter import convert_media_stream
-from core.renamer import format_track_numbers, undo_last_renaming
+from core.enumerator import format_track_numbers, undo_last_renaming
 from core.yellowwave_downloader import download_yellowwave_stream
 from core.yellowwave_client import YellowWaveConfig
 
@@ -51,9 +51,9 @@ def main():
     # 3. Команда конвертации (ffmpeg)
     conv_parser = subparsers.add_parser("convert")
     conv_parser.add_argument("--path", required=True)
-    conv_parser.add_argument("--filter", default="all_audio")
+    conv_parser.add_argument("--filter", required=True)
     conv_parser.add_argument("--format", required=True)
-    conv_parser.add_argument("--postfix", default="_FORMATTED")
+    conv_parser.add_argument("--postfix", required=True)
     conv_parser.add_argument("--in-current", action="store_true")
     conv_parser.add_argument("--delete-source", action="store_true")
     conv_parser.add_argument("--dry-run", action="store_true")
@@ -61,8 +61,8 @@ def main():
     # 4. Команда нумерации (renamer)
     ren_parser = subparsers.add_parser("rename")
     ren_parser.add_argument("--path", required=True)
-    ren_parser.add_argument("--filter", default="ВСЕ АУДИО")
-    ren_parser.add_argument("--postfix", default="_ENUMERATED")
+    ren_parser.add_argument("--filter", required=True)
+    ren_parser.add_argument("--postfix", required=True)
     ren_parser.add_argument("--in-current", action="store_true")
     ren_parser.add_argument("--dry-run", action="store_true")
 

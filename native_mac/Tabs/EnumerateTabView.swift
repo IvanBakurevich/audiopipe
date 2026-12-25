@@ -3,9 +3,10 @@ import SwiftUI
 // --- ВКЛАДКА 4: НУМЕРАЦИЯ ТРЕКОВ ---
 struct RenameTabView: View {
     @ObservedObject var runner: BridgeRunner
+
     @State private var folderPath: String = AppConfig.defaultContentDir
     @State private var fileFilter: AppConfig.MediaFileFilter = .allAudio
-    @State private var postfix: String = "_ENUMERATED"
+    @State private var postfix: String = "(Enumerated)"
     @State private var saveInCurrent: Bool = false
     @State private var dryRun: Bool = false
 
@@ -15,6 +16,7 @@ struct RenameTabView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
+            // Блок 1: Выбор исходной директории + справка по форматам и тегам
             GroupBox {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
@@ -30,28 +32,36 @@ struct RenameTabView: View {
                                 .foregroundColor(.secondary)
                         }
                         .buttonStyle(.borderless)
-                        .help("Показать список поддерживаемых форматов")
+                        .help("Показать поддерживаемые форматы и правила сортировки")
                         .popover(isPresented: $showFormatsPopover, arrowEdge: .trailing) {
                             VStack(alignment: .leading, spacing: 8) {
-                                Text("Поддерживаемые форматы")
+                                Text("Поддерживаемые форматы и сортировка")
                                     .font(.headline)
-                                VStack(alignment: .leading, spacing: 4) {
+                                VStack(alignment: .leading, spacing: 3) {
                                     Text("🎵 Аудио:")
                                         .font(.caption.bold())
                                     Text(".mp3, .m4a, .aac, .flac, .wav, .ogg")
                                         .font(.caption)
                                         .foregroundColor(.secondary)
                                 }
-                                VStack(alignment: .leading, spacing: 4) {
+                                VStack(alignment: .leading, spacing: 3) {
                                     Text("🎬 Видео:")
                                         .font(.caption.bold())
                                     Text(".mp4, .avi, .mkv, .mov, .wmv, .flv, .webm")
                                         .font(.caption)
                                         .foregroundColor(.secondary)
                                 }
+                                Divider()
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text("🏷️ Теги приоритета в именах файлов:")
+                                        .font(.caption.bold())
+                                    Text("[PRIMARY-1], [PRIMARY], 000 - всегда ставятся в начало списка перед остальными треками.")
+                                        .font(.caption)
+                                        .foregroundColor(.secondary)
+                                }
                             }
                             .padding(12)
-                            .frame(width: 320)
+                            .frame(width: 340)
                         }
                     }
 
@@ -66,11 +76,13 @@ struct RenameTabView: View {
                 .padding(4)
             }
 
+            // Блок 2: Фильтр файлов, место сохранения и режим запуска (эталонная сетка)
             GroupBox {
                 VStack(alignment: .leading, spacing: 10) {
+                    // Строка 1: Фильтр исходных файлов + памятка по приоритетам
                     HStack(alignment: .top, spacing: 24) {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("Фильтр файлов")
+                            Text("Фильтр исходных файлов")
                                 .font(.caption.bold())
                                 .foregroundColor(.secondary)
                             Picker("", selection: $fileFilter) {
@@ -88,40 +100,73 @@ struct RenameTabView: View {
                         .frame(width: 285, alignment: .leading)
 
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("Суффикс новой директории")
+                            Text("Порядок сортировки")
                                 .font(.caption.bold())
                                 .foregroundColor(.secondary)
-                            TextField("_ENUMERATED", text: $postfix)
-                                .textFieldStyle(.roundedBorder)
-                                .frame(width: 180)
-                                .disabled(saveInCurrent)
+                            Text("1. Теги [PRIMARY-N], [PRIMARY] и префикс 000")
+                                .font(.caption)
+                            Text("2. Существующие номера (001, 002...) → Алфавит")
+                                .font(.caption2)
+                                .foregroundColor(.secondary)
                         }
-                        .opacity(saveInCurrent ? 0.55 : 1.0)
 
                         Spacer()
                     }
 
                     Divider()
 
-                    HStack(spacing: 24) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Toggle("Сохранять в исходную директорию", isOn: $saveInCurrent)
-                            Text("Переименовать файлы на месте (создаст точку отката)")
-                                .font(.caption2)
-                                .foregroundColor(.secondary)
+                    // Строка 2: Куда сохраняем (слева) и безопасность / Dry Run (справа)
+                    HStack(alignment: .top, spacing: 24) {
+                        // Левая колонка: место сохранения + связанный суффикс
+                        VStack(alignment: .leading, spacing: 6) {
+                            Toggle("Сохранять в исходную папку", isOn: $saveInCurrent)
+                                .toggleStyle(.checkbox)
+
+                            HStack(spacing: 6) {
+                                Text("Суффикс новой папки:")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                                TextField("(Enumerated)", text: $postfix)
+                                    .textFieldStyle(.roundedBorder)
+                                    .frame(width: 140)
+                            }
+                            .disabled(saveInCurrent)
+                            .opacity(saveInCurrent ? 0.55 : 1.0)
+                        }
+                        .frame(width: 285, alignment: .leading)
+
+                        Divider()
+                            .frame(height: 48)
+
+                        // Правая колонка: предпросмотр и информация об откате
+                        VStack(alignment: .leading, spacing: 6) {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Toggle("Предпросмотр (Dry Run)", isOn: $dryRun)
+                                    .toggleStyle(.checkbox)
+                                Text("Показать итоговый порядок в журнале без изменения файлов")
+                                    .font(.caption2)
+                                    .foregroundColor(.secondary)
+                            }
+
+                            HStack(spacing: 4) {
+                                Image(systemName: "arrow.uturn.backward.circle")
+                                    .font(.caption2)
+                                    .foregroundColor(.secondary)
+                                Text("При работе в исходной папке создаётся точка отката")
+                                    .font(.caption2)
+                                    .foregroundColor(.secondary)
+                            }
                         }
 
-                        VStack(alignment: .leading, spacing: 2) {
-                            Toggle("Предпросмотр (Dry Run)", isOn: $dryRun)
-                            Text("Показать итоговый порядок в журнале без изменения файлов")
-                                .font(.caption2)
-                                .foregroundColor(.secondary)
-                        }
+                        Spacer()
                     }
                 }
                 .padding(4)
             }
 
+            Spacer()
+
+            // Кнопки запуска и отката
             HStack(spacing: 12) {
                 Button(action: {
                     if saveInCurrent && !dryRun {
@@ -155,7 +200,7 @@ struct RenameTabView: View {
                 runRename()
             }
         } message: {
-            Text("Включен режим «Сохранять в исходную директорию». Исходные имена файлов в выбранной папке будут изменены напрямую (для безопасности автоматически создастся точка отката). Продолжить?")
+            Text("Включен режим «Сохранять в исходную папку». Исходные имена файлов в выбранной папке будут изменены напрямую (для безопасности автоматически создастся точка отката). Продолжить?")
         }
         .alert("Откатить последнее переименование?", isPresented: $showUndoAlert) {
             Button("Отмена", role: .cancel) { }
@@ -163,6 +208,7 @@ struct RenameTabView: View {
                 runner.execute(args: ["undo", "--path", folderPath])
             }
         } message: {
+
             Text("Файлам в выбранной директории будут возвращены их исходные имена из журнала отката (.audiopipe_undo.json). Продолжить?")
         }
     }

@@ -1,5 +1,6 @@
 from enum import StrEnum
 import os
+from pathlib import Path
 import subprocess
 from typing import overload
 
@@ -45,6 +46,16 @@ def load_env_config() -> dict[str, str]:
         result[key.strip()] = value.strip().strip("'\"")
     return result
 
+def build_output_dir_path(input_dir: Path, postfix: str, default_postfix: str) -> Path:
+    """Формирует путь к новой директории с умным добавлением пробела перед суффиксом."""
+    clean_postfix = postfix.strip()
+    if not clean_postfix:
+        folder_name = f"{input_dir.name} {default_postfix}"
+    elif clean_postfix.startswith(("_", "-", ".")):
+        folder_name = f"{input_dir.name}{clean_postfix}"
+    else:
+        folder_name = f"{input_dir.name} {clean_postfix}"
+    return input_dir.parent / folder_name
 
 @overload
 def _parse_enum_arg[T: StrEnum](enum_cls: type[T], raw_value: T, label: str) -> tuple[T, None]: ...

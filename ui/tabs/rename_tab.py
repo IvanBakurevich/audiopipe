@@ -1,7 +1,7 @@
 import gradio as gr
 from core.config import DEFAULT_CONTENT_DIR, TARGET_FORMATS
 from core.utils import pick_folder
-from core.renamer import format_track_numbers, undo_last_renaming
+from core.enumerator import format_track_numbers, undo_last_renaming
 
 def build_rename_tab() -> None:
     filter_choices = ["ВСЕ АУДИО", "ВСЕ МЕДИА (АУДИО + ВИДЕО)"] + TARGET_FORMATS

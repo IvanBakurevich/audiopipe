@@ -7,7 +7,7 @@ struct ConvertTabView: View {
     @State private var inputPath: String = AppConfig.defaultContentDir
     @State private var fileFilter: AppConfig.MediaFileFilter = .allAudio
     @State private var targetFormat: AppConfig.TargetAudioFormat = .mp3
-    @State private var postfix: String = "_FORMATTED"
+    @State private var postfix: String = "(Converted)"
     @State private var saveInCurrent: Bool = false
     @State private var deleteSource: Bool = false
     @State private var dryRun: Bool = false
@@ -139,7 +139,7 @@ struct ConvertTabView: View {
                                 Text("Суффикс новой папки:")
                                     .font(.caption)
                                     .foregroundColor(.secondary)
-                                TextField("_FORMATTED", text: $postfix)
+                                TextField("(Enumerated)", text: $postfix)
                                     .textFieldStyle(.roundedBorder)
                                     .frame(width: 140)
                             }

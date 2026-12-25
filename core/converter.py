@@ -1,8 +1,8 @@
 import subprocess
 from pathlib import Path
 from typing import Generator
-from core.config import AUDIO_EXTS, MediaFileFilter, SUPPORTED_EXTS, VIDEO_EXTS
-from core.utils import clean_path
+from core.config import AUDIO_EXTS, MediaFileFilter, MEDIA_EXTENSIONS, VIDEO_EXTENSIONS, DEFAULT_CONVERT_POSTFIX
+from core.utils import build_output_dir_path, clean_path
 
 
 def _resolve_allowed_extensions(file_filter: MediaFileFilter) -> set[str]:
@@ -11,16 +11,16 @@ def _resolve_allowed_extensions(file_filter: MediaFileFilter) -> set[str]:
         case MediaFileFilter.ALL_AUDIO:
             return AUDIO_EXTS
         case MediaFileFilter.ALL_VIDEO:
-            return VIDEO_EXTS
+            return VIDEO_EXTENSIONS
         case MediaFileFilter.ALL_MEDIA:
-            return SUPPORTED_EXTS
+            return MEDIA_EXTENSIONS
         case _:
             return {f".{file_filter.value}"}
 
 
 def _build_ffmpeg_cmd(src_file: Path, dst_file: Path, ext_out: str) -> list[str]:
     cmd = ["ffmpeg", "-y", "-i", str(src_file)]
-    if src_file.suffix.lower() in VIDEO_EXTS:
+    if src_file.suffix.lower() in VIDEO_EXTENSIONS:
         cmd.extend(["-map", "a"])
     if ext_out == "mp3":
         cmd.extend(["-q:a", "0"])
@@ -34,7 +34,7 @@ def _resolve_output_dir(base_dir: Path, postfix: str, save_in_current: bool, dry
     """Определяет и при необходимости создает директорию назначения."""
     if save_in_current:
         return base_dir
-    output_dir = base_dir.parent / f"{base_dir.name}{postfix}"
+    output_dir = build_output_dir_path(base_dir, postfix, DEFAULT_CONVERT_POSTFIX)
     if not dry_run:
         output_dir.mkdir(parents=True, exist_ok=True)
     return output_dir
@@ -50,7 +50,7 @@ def _collect_files(target: Path, ext_out: str, allowed_exts: set[str]) -> list[P
             and f.suffix.lower() != f".{ext_out}"
         )
 
-    if target.suffix.lower() in SUPPORTED_EXTS and target.suffix.lower() != f".{ext_out}":
+    if target.suffix.lower() in MEDIA_EXTENSIONS and target.suffix.lower() != f".{ext_out}":
         return [target]
 
     return []
@@ -105,7 +105,7 @@ def convert_media_stream(
         return
 
     ext_out = target_format.lower()
-    postfix = folder_postfix.strip() if folder_postfix is not None else "_FORMATTED"
+    postfix = folder_postfix.strip() if folder_postfix is not None else DEFAULT_CONVERT_POSTFIX
     allowed_exts = _resolve_allowed_extensions(filter_enum)
 
     files = _collect_files(target, ext_out, allowed_exts)

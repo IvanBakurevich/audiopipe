@@ -3,8 +3,8 @@ import re
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
-from core.config import AUDIO_EXTS, SUPPORTED_EXTS
-from core.utils import clean_path
+from core.config import AUDIO_EXTS, MEDIA_EXTENSIONS, VIDEO_EXTENSIONS, DEFAULT_ENUMERATE_POSTFIX, MediaFileFilter
+from core.utils import build_output_dir_path, clean_path
 
 # Константа для [PRIMARY] без явного номера: ставим большое число,
 # чтобы явно пронумерованные [PRIMARY-1], [PRIMARY-2] всегда шли впереди.
@@ -33,14 +33,17 @@ class TrackItem:
     clean_name: str      # Очищенное название трека без тегов и старых цифр
 
 
-def _resolve_allowed_extensions(file_filter: str) -> set[str]:
+def _resolve_allowed_extensions(file_filter: MediaFileFilter | str) -> set[str]:
     """Определяет набор расширений на основе выбора в интерфейсе."""
-    normalized = file_filter.strip().upper()
-    if normalized == "ВСЕ АУДИО":
+    filter_enum = MediaFileFilter(file_filter)
+    if filter_enum == MediaFileFilter.ALL_AUDIO:
         return AUDIO_EXTS
-    if normalized == "ВСЕ МЕДИА (АУДИО + ВИДЕО)":
-        return SUPPORTED_EXTS
-    return {f".{normalized.lower()}"}
+    if filter_enum == MediaFileFilter.ALL_VIDEO:
+        return VIDEO_EXTENSIONS
+    if filter_enum == MediaFileFilter.ALL_MEDIA:
+        return MEDIA_EXTENSIONS
+    return {f".{filter_enum.value}"}
+
 
 
 def _strip_numeric_prefix(title: str) -> str:
@@ -132,7 +135,7 @@ def _execute_file_operations(tracks: list[TrackItem], input_dir: Path, postfix: 
         if rename_map:
             _save_undo_manifest(output_dir, rename_map)
     else:
-        output_dir = input_dir.parent / f"{input_dir.name}{postfix}"
+        output_dir = build_output_dir_path(input_dir, postfix, DEFAULT_ENUMERATE_POSTFIX)
         output_dir.mkdir(parents=True, exist_ok=True)
         for idx, track in enumerate(tracks, start=1):
             new_name = f"{idx:03d} - {track.clean_name}{track.path.suffix.lower()}"
@@ -195,8 +198,8 @@ def undo_last_renaming(folder_path: str) -> str:
 
 def format_track_numbers(
     folder_path: str,
-    file_filter: str = "ВСЕ АУДИО",
-    folder_postfix: str = "_ENUMERATED",
+    file_filter: str,
+    folder_postfix: str,
     save_in_current: bool = False,
     dry_run: bool = False
 ) -> str:
@@ -212,13 +215,13 @@ def format_track_numbers(
     if not tracks:
         return f"⚠️ В директории не найдено файлов под фильтр «{file_filter}»."
 
-    postfix = folder_postfix.strip() if folder_postfix is not None else "_FORMATTED"
+    postfix = folder_postfix.strip() if folder_postfix is not None else DEFAULT_ENUMERATE_POSTFIX
     preview_lines = _build_preview_lines(tracks)
     full_list_text = "\n".join(preview_lines)
 
     # Режим предпросмотра (Dry Run) — ничего на диске не меняем
     if dry_run:
-        target_dir_preview = input_dir if save_in_current else (input_dir.parent / f"{input_dir.name}{postfix}")
+        target_dir_preview = input_dir if save_in_current else build_output_dir_path(input_dir, postfix, DEFAULT_ENUMERATE_POSTFIX)
         return (
             f"🔍 РЕЖИМ ПРЕДПРОСМОТРА (файлы на диске не изменены)\n"
             f"📁 Целевая папка: {target_dir_preview}\n"
