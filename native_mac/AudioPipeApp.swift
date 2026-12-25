@@ -1,6 +1,15 @@
 import SwiftUI
 import AppKit
 
+enum AppTab: String, CaseIterable, Identifiable {
+    case youtube = "Загрузка Youtube/SoundCloud"
+    case yellowWave = "Загрузка YellowWave"
+    case convert = "Конвертация медиа"
+    case rename = "Нумерация медиа"
+
+    var id: String { rawValue }
+}
+
 @main
 struct AudioPipeApp: App {
     init() {
@@ -11,19 +20,16 @@ struct AudioPipeApp: App {
     var body: some Scene {
         WindowGroup {
             MainContentView()
-                // Задаем минимальный размер, меньше которого окно нельзя сжать,
-                // и разрешаем растягиваться на весь экран (.infinity)
-                .frame(minWidth: 900, maxWidth: .infinity, minHeight: 720, maxHeight: .infinity)
-
+                .frame(minWidth: 900, maxWidth: .infinity, minHeight: 680, maxHeight: .infinity)
         }
-        // Начальный размер окна при первом запуске
-        .defaultSize(width: 720, height: 600)
+        .defaultSize(width: 900, height: 700)
     }
 }
 
 // --- ГЛАВНОЕ ОКНО С ВКЛАДКАМИ ---
 struct MainContentView: View {
     @StateObject private var runner = BridgeRunner()
+    @State private var selectedTab: AppTab = .youtube
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -44,21 +50,53 @@ struct MainContentView: View {
                 Spacer()
             }
 
-            TabView {
-                DownloadYoutubeTabView(runner: runner)
-                    .tabItem { Label("Загрузка Youtube", systemImage: "arrow.down.circle") }
-
-                DownloadYellowWaveTabView(runner: runner)
-                    .tabItem { Label("Загрузка YellowWave", systemImage: "music.note.list") }
-
-                ConvertTabView(runner: runner)
-                    .tabItem { Label("Конвертация медиа", systemImage: "arrow.triangle.2.circlepath") }
-
-                RenameTabView(runner: runner)
-                    .tabItem { Label("Нумерация треков", systemImage: "list.number") }
+            // Яркая кастомная панель вкладок
+            HStack(spacing: 6) {
+                ForEach(AppTab.allCases) { tab in
+                    let isSelected = selectedTab == tab
+                    Button(action: {
+                        selectedTab = tab
+                    }) {
+                        HStack(spacing: 6) {
+                            Text(tab.rawValue)
+                                .font(.callout.weight(isSelected ? .semibold : .regular))
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 7)
+                        .background(
+                            RoundedRectangle(cornerRadius: 7)
+                                .fill(isSelected ? AnyShapeStyle(StyleConfig.brandGradient) : AnyShapeStyle(Color.clear))
+                        )
+                        .foregroundColor(isSelected ? .white : .secondary)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
             }
-            .frame(height: 275)
-            .fixedSize(horizontal: false, vertical: true)
+            .padding(4)
+            .background(
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(Color(NSColor.controlBackgroundColor))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10)
+                            .stroke(Color.gray.opacity(0.25), lineWidth: 1)
+                    )
+            )
+
+            // Содержимое активной вкладки с единой высотой
+            Group {
+                switch selectedTab {
+                case .youtube:
+                    DownloadYoutubeTabView(runner: runner)
+                case .yellowWave:
+                    DownloadYellowWaveTabView(runner: runner)
+                case .convert:
+                    ConvertTabView(runner: runner)
+                case .rename:
+                    RenameTabView(runner: runner)
+                }
+            }
+            .frame(height: 295, alignment: .top)
 
             Divider()
 

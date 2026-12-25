@@ -164,7 +164,7 @@ struct RenameTabView: View {
                 .padding(4)
             }
 
-            Spacer()
+            Spacer(minLength: 0)
 
             // Кнопки запуска и отката
             HStack(spacing: 12) {
@@ -178,7 +178,7 @@ struct RenameTabView: View {
                     Text(runner.isRunning ? "Выполняется..." : (dryRun ? "Показать предпросмотр" : "Отсортировать и пронумеровать"))
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(StyleConfig.BrandProminentButtonStyle())
                 .controlSize(.large)
                 .disabled(runner.isRunning || folderPath.trimmingCharacters(in: .whitespaces).isEmpty)
 

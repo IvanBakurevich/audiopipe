@@ -175,6 +175,8 @@ struct ConvertTabView: View {
                 .padding(4)
             }
 
+            Spacer(minLength: 0)
+
             Button(action: {
                 if deleteSource && !dryRun {
                     showDeleteAlert = true
@@ -185,7 +187,7 @@ struct ConvertTabView: View {
                 Text(runner.isRunning ? "Выполняется..." : (dryRun ? "Показать предпросмотр" : "Начать конвертацию"))
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(StyleConfig.BrandProminentButtonStyle())
             .controlSize(.large)
             .disabled(runner.isRunning || inputPath.trimmingCharacters(in: .whitespaces).isEmpty)
         }

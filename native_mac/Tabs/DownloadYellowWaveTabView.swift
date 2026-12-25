@@ -248,6 +248,8 @@ struct DownloadYellowWaveTabView: View {
                 .padding(4)
             }
 
+            Spacer(minLength: 0)
+
             HStack(spacing: 12) {
                 Button(action: {
                     let effectiveCreateSubfolder = createPlaylistSubfolder && !isSingleTrackUrl
@@ -274,7 +276,7 @@ struct DownloadYellowWaveTabView: View {
                     Text(runner.isRunning ? "Выполняется..." : "Начать загрузку")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(StyleConfig.BrandProminentButtonStyle())
                 .controlSize(.large)
                 .disabled(runner.isRunning || isFormInvalid)
 

@@ -51,7 +51,7 @@ struct DownloadYoutubeTabView: View {
                 .padding(4)
             }
 
-            Spacer()
+           Spacer(minLength: 0)
 
             Button(action: {
                 runner.execute(args: ["download", "--query", query, "--mode", mode, "--out", saveDir])
@@ -59,7 +59,7 @@ struct DownloadYoutubeTabView: View {
                 Text(runner.isRunning ? "Выполняется..." : "Начать загрузку")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(StyleConfig.BrandProminentButtonStyle())
             .controlSize(.large)
             .disabled(runner.isRunning || query.trimmingCharacters(in: .whitespaces).isEmpty)
         }
