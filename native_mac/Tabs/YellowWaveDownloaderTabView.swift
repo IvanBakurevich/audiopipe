@@ -1,7 +1,7 @@
 import SwiftUI
 
-// --- ВКЛАДКА 2: YELLOWWAVE ---
-struct DownloadYellowWaveTabView: View {
+/// --- ВКЛАДКА 2: YELLOWWAVE ---
+struct YellowWaveDownloaderTabView: View {
     @ObservedObject var runner: BridgeRunner
 
     @State private var url: String = ""
@@ -27,11 +27,11 @@ struct DownloadYellowWaveTabView: View {
 
     private var areClientSettingsComplete: Bool {
         !token.trimmingCharacters(in: .whitespaces).isEmpty
-        && !apiBaseUrl.trimmingCharacters(in: .whitespaces).isEmpty
-        && !webBaseUrl.trimmingCharacters(in: .whitespaces).isEmpty
-        && !clientHeaderName.trimmingCharacters(in: .whitespaces).isEmpty
-        && !clientHeaderValue.trimmingCharacters(in: .whitespaces).isEmpty
-        && !signKey.trimmingCharacters(in: .whitespaces).isEmpty
+            && !apiBaseUrl.trimmingCharacters(in: .whitespaces).isEmpty
+            && !webBaseUrl.trimmingCharacters(in: .whitespaces).isEmpty
+            && !clientHeaderName.trimmingCharacters(in: .whitespaces).isEmpty
+            && !clientHeaderValue.trimmingCharacters(in: .whitespaces).isEmpty
+            && !signKey.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
     private var isFormInvalid: Bool {
@@ -99,7 +99,7 @@ struct DownloadYellowWaveTabView: View {
 
                     // Строка 4: Чекбокс создания подпапки и выбор имени подпапки рядом
                     HStack(spacing: 12) {
-                        Toggle("Создавать подпапку для плейлиста", isOn: $createPlaylistSubfolder)
+                        Toggle("Создать подпапку для плейлиста", isOn: $createPlaylistSubfolder)
                             .toggleStyle(.checkbox)
                             .font(.caption.bold())
                             .disabled(isSingleTrackUrl)
@@ -264,7 +264,7 @@ struct DownloadYellowWaveTabView: View {
                         "--header-val", clientHeaderValue,
                         "--sign-key", signKey,
                         "--pattern", trackNamingPattern.rawValue,
-                        "--format", audioFormat.rawValue
+                        "--format", audioFormat.rawValue,
                     ]
                     if effectiveCreateSubfolder {
                         args.append("--create-playlist-folder")
@@ -295,7 +295,7 @@ struct DownloadYellowWaveTabView: View {
     }
 }
 
-// --- ВСПОМОГАТЕЛЬНЫЙ КОМПОНЕНТ СКРЫТИЯ ЧУВСТВИТЕЛЬНЫХ ПОЛЕЙ ---
+/// --- ВСПОМОГАТЕЛЬНЫЙ КОМПОНЕНТ СКРЫТИЯ ЧУВСТВИТЕЛЬНЫХ ПОЛЕЙ ---
 private struct SecretOrPlainField: View {
     let placeholder: String
     @Binding var text: String

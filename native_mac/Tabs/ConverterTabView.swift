@@ -1,7 +1,7 @@
 import SwiftUI
 
-// --- ВКЛАДКА 3: КОНВЕРТАЦИЯ МЕДИА ---
-struct ConvertTabView: View {
+/// --- ВКЛАДКА 3: КОНВЕРТАЦИЯ МЕДИА ---
+struct ConverterTabView: View {
     @ObservedObject var runner: BridgeRunner
 
     @State private var inputPath: String = AppConfig.defaultContentDir
@@ -178,7 +178,7 @@ struct ConvertTabView: View {
             Spacer(minLength: 0)
 
             Button(action: {
-                if deleteSource && !dryRun {
+                if deleteSource, !dryRun {
                     showDeleteAlert = true
                 } else {
                     runConvert()
@@ -193,7 +193,7 @@ struct ConvertTabView: View {
         }
         .padding(.top, 6)
         .alert("Удалить исходные файлы после конвертации?", isPresented: $showDeleteAlert) {
-            Button("Отмена", role: .cancel) { }
+            Button("Отмена", role: .cancel) {}
             Button("Удалить и конвертировать", role: .destructive) {
                 runConvert()
             }
@@ -208,7 +208,7 @@ struct ConvertTabView: View {
             "--path", inputPath,
             "--filter", fileFilter.rawValue,
             "--format", targetFormat.rawValue,
-            "--postfix", postfix
+            "--postfix", postfix,
         ]
         if saveInCurrent { args.append("--in-current") }
         if deleteSource { args.append("--delete-source") }

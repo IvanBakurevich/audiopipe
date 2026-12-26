@@ -4,9 +4,10 @@ __pycache__/
 .venv/
 .env
 
-# Собранное приложение macOS
+# Собранное приложение macOS и файлы сборки
 AudioPipe.app/
 *.app/
+native_mac/.build
 
 # Временные и системные файлы
 scratch.txt

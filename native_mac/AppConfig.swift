@@ -1,6 +1,6 @@
 import Foundation
 
-// --- ОБЩИЕ КОНСТАНТЫ (Эталон из core/config.py) ---
+/// --- ОБЩИЕ КОНСТАНТЫ (Эталон из core/config.py) ---
 enum AppConfig {
     static var defaultContentDir: String {
         let url = FileManager.default.homeDirectoryForCurrentUser
@@ -11,37 +11,35 @@ enum AppConfig {
         return url.path
     }
 
-
     enum TargetAudioFormat: String, CaseIterable, Identifiable {
-    case mp3 = "mp3"
-    case m4a = "m4a"
-    case wav = "wav"
-    case flac = "flac"
+        case mp3
+        case m4a
+        case wav
+        case flac
 
-    var id: String { rawValue }
-    var label: String { rawValue.uppercased() }
+        var id: String { rawValue }
+        var label: String { rawValue.uppercased() }
 
-    var qualityHint: String {
-        switch self {
-        case .mp3: return "Качество: максимальное (VBR ~256 kbps)"
-        case .m4a: return "Кодек: AAC 256 kbps"
-        case .flac: return "Формат без потерь (Lossless)"
-        case .wav: return "Несжатый поток (PCM)"
+        var qualityHint: String {
+            switch self {
+            case .mp3: return "Качество: максимальное (VBR ~256 kbps)"
+            case .m4a: return "Кодек: AAC 256 kbps"
+            case .flac: return "Формат без потерь (Lossless)"
+            case .wav: return "Несжатый поток (PCM)"
+            }
         }
     }
-}
-
 
     enum MediaFileFilter: String, CaseIterable, Identifiable {
         case allAudio = "all_audio"
         case allVideo = "all_video"
         case allMedia = "all_media"
-        case mp3 = "mp3"
-        case m4a = "m4a"
-        case flac = "flac"
-        case wav = "wav"
-        case ogg = "ogg"
-        case aac = "aac"
+        case mp3
+        case m4a
+        case flac
+        case wav
+        case ogg
+        case aac
 
         var id: String { rawValue }
 
@@ -73,7 +71,7 @@ enum AppConfig {
         case indexArtistTitle = "index_artist_title"
         case indexTitle = "index_title"
         case artistTitle = "artist_title"
-        case title = "title"
+        case title
 
         var id: String { rawValue }
 
@@ -88,7 +86,7 @@ enum AppConfig {
     }
 
     enum PlaylistFolderPattern: String, CaseIterable, Identifiable {
-        case title = "title"
+        case title
         case titleDatetime = "title_datetime"
         case datetimeTitle = "datetime_title"
 
@@ -104,8 +102,8 @@ enum AppConfig {
     }
 
     enum YellowWaveAudioFormat: String, CaseIterable, Identifiable {
-        case lossless = "lossless"
-        case mp3 = "mp3"
+        case lossless
+        case mp3
 
         var id: String { rawValue }
 
@@ -113,6 +111,61 @@ enum AppConfig {
             switch self {
             case .lossless: return "Lossless (FLAC / AAC)"
             case .mp3: return "MP3 (до 320 kbps)"
+            }
+        }
+    }
+
+    enum YtDlpTabMode: String, CaseIterable, Identifiable {
+        case byUrl = "По ссылке (URL)"
+        case searchAndBatch = "Поиск и списки"
+
+        var id: String { rawValue }
+    }
+
+    enum YtDlpSearchSource: String, CaseIterable, Identifiable {
+        case youtube
+        case soundcloud
+        case both
+
+        var id: String { rawValue }
+
+        var label: String {
+            switch self {
+            case .youtube: return "YouTube"
+            case .soundcloud: return "SoundCloud"
+            case .both: return "Оба"
+            }
+        }
+    }
+
+    enum YtDlpDownloadFormat: String, CaseIterable, Identifiable {
+        case mp3Best = "mp3_best"
+        case m4aBest = "m4a_best"
+        case mp4Best = "mp4_best"
+        case mp41080 = "mp4_1080"
+
+        var id: String { rawValue }
+
+        var label: String {
+            switch self {
+            case .mp3Best: return "Аудио MP3 (макс. качество)"
+            case .m4aBest: return "Аудио M4A / AAC (оригинал)"
+            case .mp4Best: return "Видео MP4 (макс. качество)"
+            case .mp41080: return "Видео MP4 (1080p FullHD)"
+            }
+        }
+    }
+
+    enum YtDlpTrackNamingPattern: String, CaseIterable, Identifiable {
+        case title
+        case indexTitle = "index_title"
+
+        var id: String { rawValue }
+
+        var label: String {
+            switch self {
+            case .title: return "Название"
+            case .indexTitle: return "001 - Название"
             }
         }
     }

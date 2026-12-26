@@ -1,7 +1,7 @@
 import SwiftUI
 
-// --- ВКЛАДКА 4: НУМЕРАЦИЯ ТРЕКОВ ---
-struct RenameTabView: View {
+/// --- ВКЛАДКА 4: НУМЕРАЦИЯ ТРЕКОВ ---
+struct EnumeratorTabView: View {
     @ObservedObject var runner: BridgeRunner
 
     @State private var folderPath: String = AppConfig.defaultContentDir
@@ -169,7 +169,7 @@ struct RenameTabView: View {
             // Кнопки запуска и отката
             HStack(spacing: 12) {
                 Button(action: {
-                    if saveInCurrent && !dryRun {
+                    if saveInCurrent, !dryRun {
                         showInPlaceAlert = true
                     } else {
                         runRename()
@@ -195,7 +195,7 @@ struct RenameTabView: View {
         }
         .padding(.top, 6)
         .alert("Переименовать исходные файлы на месте?", isPresented: $showInPlaceAlert) {
-            Button("Отмена", role: .cancel) { }
+            Button("Отмена", role: .cancel) {}
             Button("Переименовать", role: .destructive) {
                 runRename()
             }
@@ -203,12 +203,11 @@ struct RenameTabView: View {
             Text("Включен режим «Сохранять в исходную папку». Исходные имена файлов в выбранной папке будут изменены напрямую (для безопасности автоматически создастся точка отката). Продолжить?")
         }
         .alert("Откатить последнее переименование?", isPresented: $showUndoAlert) {
-            Button("Отмена", role: .cancel) { }
+            Button("Отмена", role: .cancel) {}
             Button("Откатить", role: .destructive) {
                 runner.execute(args: ["undo", "--path", folderPath])
             }
         } message: {
-
             Text("Файлам в выбранной директории будут возвращены их исходные имена из журнала отката (.audiopipe_undo.json). Продолжить?")
         }
     }
@@ -218,7 +217,7 @@ struct RenameTabView: View {
             "rename",
             "--path", folderPath,
             "--filter", fileFilter.rawValue,
-            "--postfix", postfix
+            "--postfix", postfix,
         ]
         if saveInCurrent { args.append("--in-current") }
         if dryRun { args.append("--dry-run") }

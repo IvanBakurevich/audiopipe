@@ -12,7 +12,8 @@ rm -rf "$APP_BUNDLE"
 mkdir -p "$APP_BUNDLE/Contents/MacOS" "$EMBEDDED_DEPS"
 
 # 1. Компилируем все модули SwiftUI
-swiftc -parse-as-library "$PROJECT_ROOT/native_mac/"*.swift "$PROJECT_ROOT/native_mac/Tabs/"*.swift -o "$APP_BUNDLE/Contents/MacOS/AudioPipe"
+SWIFT_FILES=$(find "$PROJECT_ROOT/native_mac" -not -path "*/.build/*" -name "*.swift" ! -name "Package.swift")
+swiftc -parse-as-library $SWIFT_FILES -o "$APP_BUNDLE/Contents/MacOS/AudioPipe"
 
 # 2. Копируем иконку приложения
 cp "$PROJECT_ROOT/assets/AppIcon.icns" "$RESOURCES_DIR/AppIcon.icns"

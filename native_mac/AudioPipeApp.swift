@@ -1,8 +1,8 @@
-import SwiftUI
 import AppKit
+import SwiftUI
 
 enum AppTab: String, CaseIterable, Identifiable {
-    case youtube = "Загрузка Youtube/SoundCloud"
+    case ytdlp = "Загрузка Youtube/SoundCloud"
     case yellowWave = "Загрузка YellowWave"
     case convert = "Конвертация медиа"
     case rename = "Нумерация медиа"
@@ -26,10 +26,10 @@ struct AudioPipeApp: App {
     }
 }
 
-// --- ГЛАВНОЕ ОКНО С ВКЛАДКАМИ ---
+/// --- ГЛАВНОЕ ОКНО С ВКЛАДКАМИ ---
 struct MainContentView: View {
     @StateObject private var runner = BridgeRunner()
-    @State private var selectedTab: AppTab = .youtube
+    @State private var selectedTab: AppTab = .ytdlp
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -86,14 +86,14 @@ struct MainContentView: View {
             // Содержимое активной вкладки с единой высотой
             Group {
                 switch selectedTab {
-                case .youtube:
-                    DownloadYoutubeTabView(runner: runner)
+                case .ytdlp:
+                    YtDlpDownloaderTabView(runner: runner)
                 case .yellowWave:
-                    DownloadYellowWaveTabView(runner: runner)
+                    YellowWaveDownloaderTabView(runner: runner)
                 case .convert:
-                    ConvertTabView(runner: runner)
+                    ConverterTabView(runner: runner)
                 case .rename:
-                    RenameTabView(runner: runner)
+                    EnumeratorTabView(runner: runner)
                 }
             }
             .frame(height: 295, alignment: .top)

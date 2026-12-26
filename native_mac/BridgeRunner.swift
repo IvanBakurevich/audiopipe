@@ -1,7 +1,7 @@
-import SwiftUI
 import AppKit
+import SwiftUI
 
-// --- МОСТ К PYTHON CORE ---
+/// --- МОСТ К PYTHON CORE ---
 @MainActor
 class BridgeRunner: ObservableObject {
     @Published var logs: String = ""
@@ -9,12 +9,12 @@ class BridgeRunner: ObservableObject {
 
     private var activeProcess: Process?
 
-    // Ищем скрипт внутри самого бандла AudioPipe.app/Contents/Resources/python_core/cli.py
+    /// Ищем скрипт внутри самого бандла AudioPipe.app/Contents/Resources/python_core/cli.py
     private var cliScriptPath: String? {
         Bundle.main.path(forResource: "cli", ofType: "py", inDirectory: "python_core")
     }
 
-    // Ищем Python: сначала в .venv внутри бандла, затем в Homebrew / системных путях
+    /// Ищем Python: сначала в .venv внутри бандла, затем в Homebrew / системных путях
     private var pythonPath: String? {
         var candidates: [String] = []
 
@@ -25,7 +25,7 @@ class BridgeRunner: ObservableObject {
         candidates.append(contentsOf: [
             "/opt/homebrew/bin/python3",
             "/usr/local/bin/python3",
-            "/usr/bin/python3"
+            "/usr/bin/python3",
         ])
 
         return candidates.first { FileManager.default.isExecutableFile(atPath: $0) }
