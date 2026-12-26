@@ -13,6 +13,7 @@ struct YellowWaveDownloaderTabView: View {
 
     @State private var showSecrets: Bool = false
     @State private var showClientPopover: Bool = false
+    @State private var showUrlExamplesPopover: Bool = false
 
     @AppStorage("yw_oauth_token") private var token: String = ""
     @AppStorage("yw_api_base_url") private var apiBaseUrl: String = ""
@@ -21,8 +22,49 @@ struct YellowWaveDownloaderTabView: View {
     @AppStorage("yw_client_header_value") private var clientHeaderValue: String = ""
     @AppStorage("yw_sign_key") private var signKey: String = ""
 
+    private var trimmedUrl: String {
+        url.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var normalizedWebBaseUrl: String {
+        var base = webBaseUrl.trimmingCharacters(in: .whitespacesAndNewlines)
+        while base.hasSuffix("/") {
+            base.removeLast()
+        }
+        return base
+    }
+
+    private var isValidSupportedUrl: Bool {
+        guard !trimmedUrl.isEmpty,
+              let parsed = URL(string: trimmedUrl),
+              let scheme = parsed.scheme?.lowercased(),
+              scheme == "http" || scheme == "https",
+              parsed.host != nil
+        else {
+            return false
+        }
+
+        let base = normalizedWebBaseUrl
+        guard !base.isEmpty else {
+            return parsed.path.count > 1
+        }
+
+        let requiredPrefix = base + "/"
+        guard trimmedUrl.lowercased().hasPrefix(requiredPrefix.lowercased()) else {
+            return false
+        }
+
+        let suffix = String(trimmedUrl.dropFirst(requiredPrefix.count))
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return !suffix.isEmpty
+    }
+
+    private var showInvalidUrlError: Bool {
+        !trimmedUrl.isEmpty && !isValidSupportedUrl
+    }
+
     private var isSingleTrackUrl: Bool {
-        url.range(of: #"/track/\d+"#, options: .regularExpression) != nil
+        trimmedUrl.range(of: #"/track/\d+"#, options: .regularExpression) != nil
     }
 
     private var areClientSettingsComplete: Bool {
@@ -35,7 +77,7 @@ struct YellowWaveDownloaderTabView: View {
     }
 
     private var isFormInvalid: Bool {
-        url.trimmingCharacters(in: .whitespaces).isEmpty || !areClientSettingsComplete
+        !isValidSupportedUrl || !areClientSettingsComplete
     }
 
     var body: some View {
@@ -43,13 +85,58 @@ struct YellowWaveDownloaderTabView: View {
             // 1. Рабочая зона (4 сбалансированные строки)
             GroupBox {
                 VStack(alignment: .leading, spacing: 8) {
-                    // Строка 1: Ссылка на всю ширину
+                    // Строка 1: Заголовок + поповер с примерами + индикатор ошибки + поле URL
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Ссылка на плейлист или трек")
-                            .font(.caption.bold())
-                            .foregroundColor(.secondary)
-                        TextField("Вставьте URL плейлиста или трека...", text: $url)
-                            .textFieldStyle(.roundedBorder)
+                        HStack(spacing: 6) {
+                            Text("Ссылка на плейлист или трек")
+                                .font(.caption.bold())
+                                .foregroundColor(.secondary)
+
+                            Button(action: {
+                                showUrlExamplesPopover.toggle()
+                            }) {
+                                Image(systemName: "questionmark.circle")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            }
+                            .buttonStyle(.borderless)
+                            .help("Показать примеры поддерживаемых ссылок")
+                            .popover(isPresented: $showUrlExamplesPopover, arrowEdge: .trailing) {
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Text("Примеры поддерживаемых ссылок")
+                                        .font(.headline)
+
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text("Отдельный трек:")
+                                            .font(.caption.bold())
+                                            .foregroundStyle(.primary)
+                                        Text(verbatim: "{web-base-url}/album/111/track/111")
+                                        Text(verbatim: "{web-base-url}/playlists/123e4567-e89b-42d3-a456-426614174000")
+                                        Text(verbatim: "{web-base-url}/playlists/lk.123e4567-e89b-42d3-a456-426614174000")
+                                    }
+                                    .font(.caption2.monospaced())
+                                    .foregroundStyle(.secondary)
+                                }
+                            }
+
+                            Spacer()
+
+                            if showInvalidUrlError {
+                                Text("⚠️ Укажите корректную ссылку (должна начинаться с Web Base URL)")
+                                    .font(.caption2)
+                                    .foregroundColor(.red)
+                            }
+                        }
+
+                        TextField(
+                            normalizedWebBaseUrl.isEmpty ? "Вставьте URL плейлиста или трека..." : "\(normalizedWebBaseUrl)/...",
+                            text: $url
+                        )
+                        .textFieldStyle(.roundedBorder)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 6)
+                                .stroke(showInvalidUrlError ? Color.red.opacity(0.8) : Color.clear, lineWidth: 1)
+                        )
                     }
 
                     // Строка 2: Директория сохранения + кнопка выбора папки
@@ -97,28 +184,42 @@ struct YellowWaveDownloaderTabView: View {
 
                     Divider()
 
-                    // Строка 4: Чекбокс создания подпапки и выбор имени подпапки рядом
-                    HStack(spacing: 12) {
-                        Toggle("Создать подпапку для плейлиста", isOn: $createPlaylistSubfolder)
-                            .toggleStyle(.checkbox)
-                            .font(.caption.bold())
-                            .disabled(isSingleTrackUrl)
-
-                        Spacer()
-
+                    // Строка 4: Настройки плейлиста
+                    VStack(alignment: .leading, spacing: 6) {
                         HStack(spacing: 6) {
-                            Text("Имя подпапки:")
+                            Text("Настройки плейлиста")
                                 .font(.caption.bold())
                                 .foregroundColor(.secondary)
-                            Picker("", selection: $playlistFolderPattern) {
-                                ForEach(AppConfig.PlaylistFolderPattern.allCases) { pattern in
-                                    Text(pattern.label).tag(pattern)
-                                }
+
+                            if isSingleTrackUrl {
+                                Text("(недоступно для ссылки на одиночный трек)")
+                                    .font(.caption2)
+                                    .foregroundColor(.secondary.opacity(0.8))
                             }
-                            .labelsHidden()
-                            .frame(width: 240)
                         }
-                        .disabled(isSingleTrackUrl || !createPlaylistSubfolder)
+
+                        HStack(spacing: 14) {
+                            Toggle("Создать подпапку", isOn: $createPlaylistSubfolder)
+                                .toggleStyle(.checkbox)
+                                .font(.caption.bold())
+                                .fixedSize()
+                                .disabled(isSingleTrackUrl)
+                            Spacer()
+                            HStack(spacing: 6) {
+                                Text("Шаблон имени подпапки:")
+                                    .font(.caption.bold())
+                                    .foregroundColor(.secondary)
+                                    .fixedSize()
+                                Picker("", selection: $playlistFolderPattern) {
+                                    ForEach(AppConfig.PlaylistFolderPattern.allCases) { pattern in
+                                        Text(pattern.label).tag(pattern)
+                                    }
+                                }
+                                .labelsHidden()
+                                .frame(width: 220)
+                            }
+                            .disabled(isSingleTrackUrl || !createPlaylistSubfolder)
+                        }
                     }
                     .opacity(isSingleTrackUrl ? 0.55 : 1.0)
                 }
@@ -141,9 +242,7 @@ struct YellowWaveDownloaderTabView: View {
                                 .foregroundColor(.orange)
                         }
                     }
-
                     Spacer()
-
                     Button(action: {
                         showClientPopover.toggle()
                     }) {
@@ -170,7 +269,6 @@ struct YellowWaveDownloaderTabView: View {
                                 .buttonStyle(.borderless)
                                 .foregroundColor(.accentColor)
                             }
-
                             HStack(spacing: 12) {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("OAuth-токен")
@@ -182,7 +280,6 @@ struct YellowWaveDownloaderTabView: View {
                                         isRevealed: showSecrets
                                     )
                                 }
-
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("API Base URL")
                                         .font(.caption2.bold())
@@ -193,7 +290,6 @@ struct YellowWaveDownloaderTabView: View {
                                         isRevealed: showSecrets
                                     )
                                 }
-
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("Web Base URL")
                                         .font(.caption2.bold())
@@ -205,7 +301,6 @@ struct YellowWaveDownloaderTabView: View {
                                     )
                                 }
                             }
-
                             HStack(spacing: 12) {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("Client Header Name")
@@ -217,7 +312,6 @@ struct YellowWaveDownloaderTabView: View {
                                         isRevealed: showSecrets
                                     )
                                 }
-
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("Client Header Value")
                                         .font(.caption2.bold())
@@ -228,7 +322,6 @@ struct YellowWaveDownloaderTabView: View {
                                         isRevealed: showSecrets
                                     )
                                 }
-
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("Sign Key")
                                         .font(.caption2.bold())
@@ -247,15 +340,13 @@ struct YellowWaveDownloaderTabView: View {
                 }
                 .padding(4)
             }
-
             Spacer(minLength: 0)
-
             HStack(spacing: 12) {
                 Button(action: {
                     let effectiveCreateSubfolder = createPlaylistSubfolder && !isSingleTrackUrl
                     var args = [
                         "yellow-wave",
-                        "--url", url,
+                        "--url", trimmedUrl,
                         "--token", token,
                         "--out", saveDir,
                         "--api-url", apiBaseUrl,
@@ -270,7 +361,6 @@ struct YellowWaveDownloaderTabView: View {
                         args.append("--create-playlist-folder")
                         args.append(contentsOf: ["--playlist-folder-pattern", playlistFolderPattern.rawValue])
                     }
-
                     runner.execute(args: args)
                 }) {
                     Text(runner.isRunning ? "Выполняется..." : "Начать загрузку")
@@ -279,7 +369,6 @@ struct YellowWaveDownloaderTabView: View {
                 .buttonStyle(StyleConfig.BrandProminentButtonStyle())
                 .controlSize(.large)
                 .disabled(runner.isRunning || isFormInvalid)
-
                 Button(action: {
                     runner.stop()
                 }) {
@@ -300,7 +389,6 @@ private struct SecretOrPlainField: View {
     let placeholder: String
     @Binding var text: String
     let isRevealed: Bool
-
     var body: some View {
         Group {
             if isRevealed {
