@@ -1,15 +1,5 @@
 import SwiftUI
 
-struct YtDlpSearchResultItem: Identifiable {
-    let id = UUID()
-    let source: String // "YT" или "SC"
-    let title: String
-    let channel: String
-    let duration: String
-    let url: String
-    var isSelected: Bool
-}
-
 /// --- РЕЖИМ 2: ПОИСК И МНОГОСТРОЧНЫЕ СПИСКИ YT-DLP ---
 struct YtDlpSearchBatchView: View {
     @ObservedObject var runner: BridgeRunner
@@ -18,17 +8,7 @@ struct YtDlpSearchBatchView: View {
     // Поиск и источник
     @State private var searchQuery: String = ""
     @State private var searchSource: AppConfig.YtDlpSearchSource = .youtube
-    // @State private var searchResults: [YtDlpSearchResultItem] = []
-    @State private var searchResults: [YtDlpSearchResultItem] = [
-        YtDlpSearchResultItem(source: "YT", title: "The Weeknd - Blinding Lights (Official Audio)", channel: "The Weeknd", duration: "03:22", url: "https://youtube.com", isSelected: true),
-        YtDlpSearchResultItem(source: "SC", title: "Kavinsky - Nightcall", channel: "Kavinsky", duration: "04:19", url: "https://soundcloud.com", isSelected: true),
-        YtDlpSearchResultItem(source: "YT", title: "Daft Punk - Instant Crush (feat. Julian Casablancas)", channel: "Daft Punk", duration: "05:37", url: "https://youtube.com", isSelected: true),
-        YtDlpSearchResultItem(source: "YT", title: "M83 - Midnight City", channel: "M83", duration: "04:03", url: "https://youtube.com", isSelected: true),
-        YtDlpSearchResultItem(source: "SC", title: "Tame Impala - The Less I Know The Better", channel: "Tame Impala", duration: "03:36", url: "https://soundcloud.com", isSelected: true),
-        YtDlpSearchResultItem(source: "YT", title: "Arctic Monkeys - Do I Wanna Know?", channel: "Official Arctic Monkeys", duration: "04:32", url: "https://youtube.com", isSelected: true),
-        YtDlpSearchResultItem(source: "YT", title: "Gorillaz - Feel Good Inc.", channel: "Gorillaz", duration: "03:42", url: "https://youtube.com", isSelected: true),
-        YtDlpSearchResultItem(source: "SC", title: "Justice - D.A.N.C.E.", channel: "Justice", duration: "04:02", url: "https://soundcloud.com", isSelected: true),
-    ]
+    @State private var searchResults: [YtDlpTrackItem] = []
 
     // Многострочный ввод списка треков (поповер)
     @State private var showBatchPopover: Bool = false
@@ -40,12 +20,8 @@ struct YtDlpSearchBatchView: View {
     @State private var createSubfolder: Bool = false
     @State private var subfolderName: String = "Custom Mix"
 
-    private var selectedItems: [YtDlpSearchResultItem] {
+    private var selectedItems: [YtDlpTrackItem] {
         searchResults.filter { $0.isSelected }
-    }
-
-    private var areAllSelected: Bool {
-        !searchResults.isEmpty && selectedItems.count == searchResults.count
     }
 
     var body: some View {
@@ -57,7 +33,10 @@ struct YtDlpSearchBatchView: View {
                         TextField("Введите название трека для поиска (Топ-5)...", text: $searchQuery)
                             .textFieldStyle(.roundedBorder)
                             .onSubmit {
-                                triggerSingleSearch()
+                                let trimmed = searchQuery.trimmingCharacters(in: .whitespaces)
+                                if !trimmed.isEmpty {
+                                    searchSingle(query: trimmed, source: searchSource)
+                                }
                             }
 
                         Button(action: {
@@ -89,8 +68,14 @@ struct YtDlpSearchBatchView: View {
                                     Spacer()
 
                                     Button("Найти треки по списку") {
+                                        let queries = batchText
+                                            .components(separatedBy: .newlines)
+                                            .map { $0.trimmingCharacters(in: .whitespaces) }
+                                            .filter { !$0.isEmpty }
                                         showBatchPopover = false
-                                        triggerBatchSearch()
+                                        if !queries.isEmpty {
+                                            searchBatch(queries: queries, source: searchSource)
+                                        }
                                     }
                                     .buttonStyle(.borderedProminent)
                                     .disabled(batchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -109,169 +94,64 @@ struct YtDlpSearchBatchView: View {
                         .labelsHidden()
                         .frame(width: 185)
 
-                        Button(action: triggerSingleSearch) {
+                        Button(action: {
+                            let trimmed = searchQuery.trimmingCharacters(in: .whitespaces)
+                            if !trimmed.isEmpty {
+                                searchSingle(query: trimmed, source: searchSource)
+                            }
+                        }) {
                             Label("Найти", systemImage: "magnifyingglass")
                         }
                         .buttonStyle(.bordered)
                         .disabled(runner.isRunning || searchQuery.trimmingCharacters(in: .whitespaces).isEmpty)
                     }
 
-                    // Строка 2: Интерактивный чек-лист (растягивается на всё доступное место)
-                    if searchResults.isEmpty {
-                        Text("Введите название трека или вставьте треклист через «Список», чтобы подобрать аудиодорожки")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    } else {
-                        VStack(spacing: 4) {
-                            // Мини-тулбар таблицы
-                            HStack {
-                                Button(areAllSelected ? "Снять выделение" : "Выбрать все") {
-                                    let targetState = !areAllSelected
-                                    for idx in searchResults.indices {
-                                        searchResults[idx].isSelected = targetState
-                                    }
-                                }
-                                .buttonStyle(.borderless)
-                                .font(.caption2)
-
-                                Spacer()
-
-                                Text("Найдено: \(searchResults.count) • Выбрано: \(selectedItems.count)")
-                                    .font(.caption2)
-                                    .foregroundColor(.secondary)
-
-                                Button("Очистить список") {
-                                    searchResults.removeAll()
-                                }
-                                .buttonStyle(.borderless)
-                                .font(.caption2)
-                                .foregroundColor(.secondary)
-                            }
-
-                            ScrollView {
-                                VStack(spacing: 3) {
-                                    ForEach($searchResults) { $item in
-                                        HStack(spacing: 8) {
-                                            Toggle("", isOn: $item.isSelected)
-                                                .toggleStyle(.checkbox)
-                                                .labelsHidden()
-
-                                            Text(item.source)
-                                                .font(.caption2.bold())
-                                                .padding(.horizontal, 5)
-                                                .padding(.vertical, 1)
-                                                .background(item.source == "YT" ? Color.red.opacity(0.2) : Color.orange.opacity(0.2))
-                                                .cornerRadius(4)
-
-                                            Text(item.title)
-                                                .font(.caption)
-                                                .lineLimit(1)
-
-                                            Spacer()
-
-                                            Text(item.channel)
-                                                .font(.caption2)
-                                                .foregroundColor(.secondary)
-                                                .lineLimit(1)
-                                                .frame(maxWidth: 140, alignment: .trailing)
-
-                                            Text(item.duration)
-                                                .font(.caption2.monospacedDigit())
-                                                .foregroundColor(.secondary)
-                                                .frame(width: 44, alignment: .trailing)
-                                        }
-                                        .padding(.horizontal, 6)
-                                        .padding(.vertical, 2)
-                                        .background(Color(NSColor.controlBackgroundColor))
-                                        .cornerRadius(5)
-                                    }
-                                }
-                            }
-                            .frame(maxHeight: .infinity)
-                        }
-                    }
-
-                    Divider()
-
-                    // Строка 3: Настройки скачивания для выбранных треков
-                    HStack(spacing: 12) {
-                        HStack(spacing: 6) {
-                            Text("Формат:")
-                                .font(.caption.bold())
-                                .foregroundColor(.secondary)
-                                .fixedSize()
-                            Picker("", selection: $downloadFormat) {
-                                ForEach(AppConfig.YtDlpDownloadFormat.allCases) { format in
-                                    Text(format.label).tag(format)
-                                }
-                            }
-                            .labelsHidden()
-                            .frame(width: 225)
-                        }
-
-                        HStack(spacing: 6) {
-                            Text("Имя:")
-                                .font(.caption.bold())
-                                .foregroundColor(.secondary)
-                                .fixedSize()
-                            Picker("", selection: $trackNamingPattern) {
-                                ForEach(AppConfig.YtDlpTrackNamingPattern.allCases) { pattern in
-                                    Text(pattern.label).tag(pattern)
-                                }
-                            }
-                            .labelsHidden()
-                            .frame(width: 145)
-                        }
-                        Spacer()
-                        Toggle("Подпапка:", isOn: $createSubfolder)
-                            .toggleStyle(.checkbox)
-                            .font(.caption.bold())
-                            .fixedSize()
-                        TextField("Имя папки...", text: $subfolderName)
-                            .textFieldStyle(.roundedBorder)
-                            .frame(width: 135)
-                            .disabled(!createSubfolder)
-                            .opacity(createSubfolder ? 1.0 : 0.55)
-                    }
+                    // Строка 2 и 3: Общая таблица треков и настройки скачивания
+                    YtDlpTrackSelectionSection(
+                        runner: runner,
+                        items: $searchResults,
+                        saveDir: $saveDir,
+                        downloadFormat: $downloadFormat,
+                        trackNamingPattern: $trackNamingPattern,
+                        createSubfolder: $createSubfolder,
+                        subfolderName: $subfolderName,
+                        emptyPlaceholderText: "Введите название трека или вставьте треклист через «Список», чтобы подобрать аудиодорожки",
+                        isSubfolderControlsDisabled: false,
+                        onDownload: downloadTracks
+                    )
                 }
                 .padding(4)
             }
             .frame(maxHeight: .infinity)
+
             // Нижняя панель кнопок
-            HStack(spacing: 12) {
-                Button(action: {
-                    downloadSelectedItems()
-                }) {
-                    Text(runner.isRunning
-                        ? "Выполняется..."
-                        : (selectedItems.isEmpty ? "Скачать выбранные" : "Скачать выбранные ((selectedItems.count))"))
-                        .frame(maxWidth: .infinity)
+            YtDlpBottomActionBar(
+                runner: runner,
+                selectedCount: selectedItems.count,
+                onStartDownload: {
+                    let request = YtDlpDownloadRequest(
+                        urls: selectedItems.map(\.url),
+                        outputDir: saveDir,
+                        format: downloadFormat,
+                        namingPattern: trackNamingPattern,
+                        createSubfolder: createSubfolder,
+                        subfolderName: subfolderName
+                    )
+                    downloadTracks(request: request)
                 }
-                .buttonStyle(StyleConfig.BrandProminentButtonStyle())
-                .disabled(runner.isRunning || selectedItems.isEmpty)
-                Button(action: {
-                    runner.stop()
-                }) {
-                    Text("⏹ Остановить")
-                        .frame(width: 130)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
-                .disabled(!runner.isRunning)
-            }
+            )
         }
     }
 
-    private func triggerSingleSearch() {
-        // TODO: Вызов CLI поиска Топ-5 для searchQuery
+    private func searchSingle(query _: String, source _: AppConfig.YtDlpSearchSource) {
+        // TODO: Подключим реальный вызов CLI поиска Топ-5 для query и source
     }
 
-    private func triggerBatchSearch() {
-        // TODO: Вызов CLI поиска Топ-1 для каждой строки batchText
+    private func searchBatch(queries _: [String], source _: AppConfig.YtDlpSearchSource) {
+        // TODO: Подключим реальный вызов CLI поиска Топ-1 для каждой строки queries
     }
 
-    private func downloadSelectedItems() {
-        // TODO: Передача массива selectedItems.map(.url) в CLI для скачивания
+    private func downloadTracks(request _: YtDlpDownloadRequest) {
+        // TODO: Подключим реальный вызов CLI скачивания выбранных URL (ytdlp-download)
     }
 }

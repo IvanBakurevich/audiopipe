@@ -6,11 +6,13 @@ struct YtDlpUrlDownloadView: View {
     @Binding var url: String
     @Binding var saveDir: String
 
+    @State private var resolvedItems: [YtDlpTrackItem] = []
+    @State private var resolvedPlaylistTitle: String? = nil
+
     @State private var downloadFormat: AppConfig.YtDlpDownloadFormat = .mp3Best
     @State private var trackNamingPattern: AppConfig.YtDlpTrackNamingPattern = .title
-    @State private var createPlaylistSubfolder: Bool = true
-    @State private var playlistFolderPattern: AppConfig.PlaylistFolderPattern = .title
-    @State private var reversePlaylist: Bool = false
+    @State private var createSubfolder: Bool = true
+    @State private var subfolderName: String = ""
 
     @State private var showUrlExamplesPopover: Bool = false
 
@@ -43,17 +45,22 @@ struct YtDlpUrlDownloadView: View {
         !trimmedUrl.isEmpty && !isValidSupportedUrl
     }
 
-    private var isPlaylistUrl: Bool {
+    private var isPlaylistContext: Bool {
+        if resolvedPlaylistTitle != nil { return true }
         guard isValidSupportedUrl else { return false }
         let lower = trimmedUrl.lowercased()
         return lower.contains("list=") || lower.contains("/sets/")
     }
 
+    private var selectedItems: [YtDlpTrackItem] {
+        resolvedItems.filter { $0.isSelected }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             GroupBox {
-                VStack(alignment: .leading, spacing: 8) {
-                    // Строка 1: Заголовок + поповер с примерами + индикатор ошибки + поле URL
+                VStack(alignment: .leading, spacing: 6) {
+                    // Строка 1: Заголовок + поповер с примерами + индикатор ошибки + поле URL + кнопка Найти
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 6) {
                             Text("Ссылка на видео, трек или плейлист (YouTube / SoundCloud)")
@@ -109,133 +116,97 @@ struct YtDlpUrlDownloadView: View {
                             }
                         }
 
-                        TextField("https://youtube.com... или https://soundcloud.com...", text: $url)
-                            .textFieldStyle(.roundedBorder)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 6)
-                                    .stroke(showInvalidUrlError ? Color.red.opacity(0.8) : Color.clear, lineWidth: 1)
-                            )
-                    }
-
-                    // Строка 2: Шаблон имени файла + Формат скачивания
-                    HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Шаблон имени файла")
-                                .font(.caption.bold())
-                                .foregroundColor(.secondary)
-                            Picker("", selection: $trackNamingPattern) {
-                                ForEach(AppConfig.YtDlpTrackNamingPattern.allCases) { pattern in
-                                    Text(pattern.label).tag(pattern)
-                                }
-                            }
-                            .labelsHidden()
-                            .frame(maxWidth: .infinity)
-                        }
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Формат скачивания")
-                                .font(.caption.bold())
-                                .foregroundColor(.secondary)
-                            Picker("", selection: $downloadFormat) {
-                                ForEach(AppConfig.YtDlpDownloadFormat.allCases) { format in
-                                    Text(format.label).tag(format)
-                                }
-                            }
-                            .labelsHidden()
-                            .frame(maxWidth: .infinity)
-                        }
-                    }
-
-                    Divider()
-
-                    // Строка 3: Настройки плейлиста (активны только для плейлистов)
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack(spacing: 6) {
-                            Text("Настройки плейлиста")
-                                .font(.caption.bold())
-                                .foregroundColor(.secondary)
-
-                            if !isPlaylistUrl {
-                                Text("(доступно при вставке ссылки на плейлист или альбом)")
-                                    .font(.caption2)
-                                    .foregroundColor(.secondary.opacity(0.8))
-                            }
-                        }
-
-                        HStack(spacing: 14) {
-                            Toggle("Создать подпапку", isOn: $createPlaylistSubfolder)
-                                .toggleStyle(.checkbox)
-                                .font(.caption.bold())
-                                .fixedSize()
-                                .disabled(!isPlaylistUrl)
-
-                            Toggle("Реверсивный порядок", isOn: $reversePlaylist)
-                                .toggleStyle(.checkbox)
-                                .font(.caption.bold())
-                                .fixedSize()
-                                .disabled(!isPlaylistUrl)
-
-                            Spacer()
-
-                            HStack(spacing: 6) {
-                                Text("Шаблон имени подпапки:")
-                                    .font(.caption.bold())
-                                    .foregroundColor(.secondary)
-                                    .fixedSize()
-                                Picker("", selection: $playlistFolderPattern) {
-                                    ForEach(AppConfig.PlaylistFolderPattern.allCases) { pattern in
-                                        Text(pattern.label).tag(pattern)
+                        HStack(spacing: 8) {
+                            TextField("https://youtube.com... или https://soundcloud.com...", text: $url)
+                                .textFieldStyle(.roundedBorder)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 6)
+                                        .stroke(showInvalidUrlError ? Color.red.opacity(0.8) : Color.clear, lineWidth: 1)
+                                )
+                                .onSubmit {
+                                    if isValidSupportedUrl {
+                                        resolveUrl(targetUrl: trimmedUrl)
                                     }
                                 }
-                                .labelsHidden()
-                                .frame(width: 220)
+
+                            Button(action: {
+                                resolveUrl(targetUrl: trimmedUrl)
+                            }) {
+                                Label("Найти", systemImage: "magnifyingglass")
                             }
-                            .disabled(!isPlaylistUrl || !createPlaylistSubfolder)
+                            .buttonStyle(.bordered)
+                            .disabled(runner.isRunning || !isValidSupportedUrl)
                         }
                     }
-                    .opacity(isPlaylistUrl ? 1.0 : 0.55)
+
+                    // Строка 2 и 3: Общая таблица треков и настройки скачивания
+                    YtDlpTrackSelectionSection(
+                        runner: runner,
+                        items: $resolvedItems,
+                        saveDir: $saveDir,
+                        downloadFormat: $downloadFormat,
+                        trackNamingPattern: $trackNamingPattern,
+                        createSubfolder: $createSubfolder,
+                        subfolderName: $subfolderName,
+                        emptyPlaceholderText: "Вставьте ссылку на трек или плейлист и нажмите «Найти», чтобы загрузить список дорожек",
+                        isSubfolderControlsDisabled: !isPlaylistContext,
+                        onDownload: downloadTracks
+                    )
                 }
                 .padding(4)
             }
+            .frame(maxHeight: .infinity)
 
-            Spacer(minLength: 0)
-
-            // Кнопки управления
-            HStack(spacing: 12) {
-                Button(action: {
-                    let effectiveSubfolder = createPlaylistSubfolder && isPlaylistUrl
-                    let effectiveReverse = reversePlaylist && isPlaylistUrl
-                    var args = [
-                        "download",
-                        "--query", trimmedUrl,
-                        "--format", downloadFormat.rawValue,
-                        "--pattern", trackNamingPattern.rawValue,
-                        "--out", saveDir,
-                    ]
-                    if effectiveSubfolder {
-                        args.append("--create-playlist-folder")
-                        args.append(contentsOf: ["--playlist-folder-pattern", playlistFolderPattern.rawValue])
-                    }
-                    if effectiveReverse {
-                        args.append("--reverse")
-                    }
-                    runner.execute(args: args)
-                }) {
-                    Text(runner.isRunning ? "Выполняется..." : "Начать загрузку")
-                        .frame(maxWidth: .infinity)
+            // Нижняя панель кнопок
+            YtDlpBottomActionBar(
+                runner: runner,
+                selectedCount: selectedItems.count,
+                onStartDownload: {
+                    let request = YtDlpDownloadRequest(
+                        urls: selectedItems.map(\.url),
+                        outputDir: saveDir,
+                        format: downloadFormat,
+                        namingPattern: trackNamingPattern,
+                        createSubfolder: createSubfolder && isPlaylistContext,
+                        subfolderName: subfolderName
+                    )
+                    downloadTracks(request: request)
                 }
-                .buttonStyle(StyleConfig.BrandProminentButtonStyle())
-                .disabled(runner.isRunning || !isValidSupportedUrl)
-                Button(action: {
-                    runner.stop()
-                }) {
-                    Text("⏹ Остановить")
-                        .frame(width: 130)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
-                .disabled(!runner.isRunning)
-            }
+            )
         }
+    }
+
+    private func resolveUrl(targetUrl: String) {
+        // TODO: Заменим на реальный вызов CLI разбора ссылки (ytdlp-resolve)
+        let isDemoPlaylist = targetUrl.lowercased().contains("list=") || targetUrl.lowercased().contains("/sets/")
+        if isDemoPlaylist {
+            let demoResponse = YtDlpResolveResponse(
+                playlistTitle: "VULTURES 1",
+                items: [
+                    YtDlpTrackItem(source: "YT", title: "STARS", channel: "¥$ - Topic", duration: "01:55", url: "https://youtube.com", isSelected: true),
+                    YtDlpTrackItem(source: "YT", title: "KEYS TO MY LIFE", channel: "¥$ - Topic", duration: "02:54", url: "https://youtube.com", isSelected: true),
+                    YtDlpTrackItem(source: "YT", title: "CARNIVAL", channel: "¥$ - Topic", duration: "04:24", url: "https://youtube.com", isSelected: true),
+                ]
+            )
+            resolvedPlaylistTitle = demoResponse.playlistTitle
+            resolvedItems = demoResponse.items
+            if let title = demoResponse.playlistTitle {
+                subfolderName = title
+            }
+        } else {
+            let demoResponse = YtDlpResolveResponse(
+                playlistTitle: nil,
+                items: [
+                    YtDlpTrackItem(source: "YT", title: "CARNIVAL (Official Audio)", channel: "¥$ - Topic", duration: "04:24", url: targetUrl, isSelected: true),
+                ]
+            )
+            resolvedPlaylistTitle = nil
+            resolvedItems = demoResponse.items
+            subfolderName = ""
+        }
+    }
+
+    private func downloadTracks(request _: YtDlpDownloadRequest) {
+        // TODO: Подключим реальный вызов CLI скачивания выбранных URL (ytdlp-download)
     }
 }

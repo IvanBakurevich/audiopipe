@@ -1,0 +1,185 @@
+import SwiftUI
+
+/// --- ОБЩИЙ КОМПОНЕНТ: ТАБЛИЦА ВЫБОРА ТРЕКОВ, ПАНЕЛЬ НАСТРОЕК И КНОПКИ ЗАГРУЗКИ ---
+struct YtDlpTrackSelectionSection: View {
+    @ObservedObject var runner: BridgeRunner
+    @Binding var items: [YtDlpTrackItem]
+    @Binding var saveDir: String
+
+    @Binding var downloadFormat: AppConfig.YtDlpDownloadFormat
+    @Binding var trackNamingPattern: AppConfig.YtDlpTrackNamingPattern
+    @Binding var createSubfolder: Bool
+    @Binding var subfolderName: String
+
+    let emptyPlaceholderText: String
+    let isSubfolderControlsDisabled: Bool
+    let onDownload: (YtDlpDownloadRequest) -> Void
+
+    private var selectedItems: [YtDlpTrackItem] {
+        items.filter { $0.isSelected }
+    }
+
+    private var areAllSelected: Bool {
+        !items.isEmpty && selectedItems.count == items.count
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            // Интерактивный чек-лист найденных треков
+            if items.isEmpty {
+                Text(emptyPlaceholderText)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                VStack(spacing: 4) {
+                    // Мини-тулбар таблицы
+                    HStack {
+                        Button(areAllSelected ? "Снять выделение" : "Выбрать все") {
+                            let targetState = !areAllSelected
+                            for idx in items.indices {
+                                items[idx].isSelected = targetState
+                            }
+                        }
+                        .buttonStyle(.borderless)
+                        .font(.caption2)
+
+                        Spacer()
+
+                        Text("Найдено: \(items.count) • Выбрано: \(selectedItems.count)")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+
+                        Button("Очистить список") {
+                            items.removeAll()
+                        }
+                        .buttonStyle(.borderless)
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                    }
+
+                    ScrollView {
+                        VStack(spacing: 3) {
+                            ForEach($items) { $item in
+                                HStack(spacing: 8) {
+                                    Toggle("", isOn: $item.isSelected)
+                                        .toggleStyle(.checkbox)
+                                        .labelsHidden()
+
+                                    Text(item.source)
+                                        .font(.caption2.bold())
+                                        .padding(.horizontal, 5)
+                                        .padding(.vertical, 1)
+                                        .background(item.source == "YT" ? Color.red.opacity(0.2) : Color.orange.opacity(0.2))
+                                        .cornerRadius(4)
+
+                                    Text(item.title)
+                                        .font(.caption)
+                                        .lineLimit(1)
+
+                                    Spacer()
+
+                                    Text(item.channel)
+                                        .font(.caption2)
+                                        .foregroundColor(.secondary)
+                                        .lineLimit(1)
+                                        .frame(maxWidth: 150, alignment: .trailing)
+
+                                    Text(item.duration)
+                                        .font(.caption2.monospacedDigit())
+                                        .foregroundColor(.secondary)
+                                        .frame(width: 44, alignment: .trailing)
+                                }
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Color(NSColor.controlBackgroundColor))
+                                .cornerRadius(5)
+                            }
+                        }
+                    }
+                    .frame(maxHeight: .infinity)
+                }
+            }
+
+            Divider()
+
+            // Панель настроек скачивания для выбранных треков (без PlaylistFolderPattern)
+            HStack(spacing: 12) {
+                HStack(spacing: 6) {
+                    Text("Формат:")
+                        .font(.caption.bold())
+                        .foregroundColor(.secondary)
+                        .fixedSize()
+                    Picker("", selection: $downloadFormat) {
+                        ForEach(AppConfig.YtDlpDownloadFormat.allCases) { format in
+                            Text(format.label).tag(format)
+                        }
+                    }
+                    .labelsHidden()
+                    .frame(width: 225)
+                }
+
+                HStack(spacing: 6) {
+                    Text("Имя:")
+                        .font(.caption.bold())
+                        .foregroundColor(.secondary)
+                        .fixedSize()
+                    Picker("", selection: $trackNamingPattern) {
+                        ForEach(AppConfig.YtDlpTrackNamingPattern.allCases) { pattern in
+                            Text(pattern.label).tag(pattern)
+                        }
+                    }
+                    .labelsHidden()
+                    .frame(width: 145)
+                }
+
+                Spacer()
+
+                HStack(spacing: 6) {
+                    Toggle("Подпапка:", isOn: $createSubfolder)
+                        .toggleStyle(.checkbox)
+                        .font(.caption.bold())
+                        .fixedSize()
+                        .disabled(isSubfolderControlsDisabled)
+
+                    TextField("Имя папки...", text: $subfolderName)
+                        .textFieldStyle(.roundedBorder)
+                        .frame(width: 155)
+                        .disabled(isSubfolderControlsDisabled || !createSubfolder)
+                        .opacity((isSubfolderControlsDisabled || !createSubfolder) ? 0.55 : 1.0)
+                }
+                .opacity(isSubfolderControlsDisabled ? 0.55 : 1.0)
+            }
+        }
+    }
+}
+
+/// --- ОБЩАЯ НИЖНЯЯ ПАНЕЛЬ КНОПОК ЗАГРУЗКИ И ОСТАНОВКИ ---
+struct YtDlpBottomActionBar: View {
+    @ObservedObject var runner: BridgeRunner
+    let selectedCount: Int
+    let onStartDownload: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Button(action: onStartDownload) {
+                Text(runner.isRunning
+                    ? "Выполняется..."
+                    : (selectedCount == 0 ? "Скачать выбранные" : "Скачать выбранные (\(selectedCount))"))
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(StyleConfig.BrandProminentButtonStyle())
+            .disabled(runner.isRunning || selectedCount == 0)
+
+            Button(action: {
+                runner.stop()
+            }) {
+                Text("⏹ Остановить")
+                    .frame(width: 130)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.large)
+            .disabled(!runner.isRunning)
+        }
+    }
+}
