@@ -8,6 +8,7 @@ __pycache__/
 AudioPipe.app/
 *.app/
 native_mac/.build
+native_mac/compile_commands.json
 
 # Временные и системные файлы
 scratch.txt
