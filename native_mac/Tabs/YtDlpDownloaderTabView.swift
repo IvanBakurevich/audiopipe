@@ -45,11 +45,7 @@ struct YtDlpDownloaderTabView: View {
             } else {
                 YtDlpSearchBatchView(
                     runner: runner,
-                    saveDir: $saveDir,
-                    onSelectUrl: { selectedUrl in
-                        url = selectedUrl
-                        tabMode = .byUrl
-                    }
+                    saveDir: $saveDir
                 )
             }
         }
