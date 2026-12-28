@@ -50,16 +50,18 @@ def _extract_entry_url(entry: dict, fallback_url: str = "") -> str:
     return fallback_url
 
 
-def _run_ytdlp_dump_json(target_query: str) -> list[dict]:
-    """Запускает yt-dlp --flat-playlist --dump-json и возвращает список JSON-объектов."""
+def _run_ytdlp_dump_json(target_query: str, flat_playlist: bool = True) -> list[dict]:
+    """Запускает yt-dlp --dump-json и возвращает список JSON-объектов."""
     cmd = [
         "yt-dlp",
-        "--flat-playlist",
         "--dump-json",
         "--no-warnings",
         "--ignore-errors",
-        target_query,
     ]
+    if flat_playlist:
+        cmd.append("--flat-playlist")
+    cmd.append(target_query)
+
     proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
 
     entries: list[dict] = []
@@ -87,13 +89,21 @@ def _map_entry_to_track_item(
     fallback_url: str = "",
 ) -> Optional[YtDlpTrackItem]:
     """Преобразует сырой словарь yt-dlp в типизированный YtDlpTrackItem."""
-    title = str(entry.get("title") or "").strip()
-    if not title or title in ("[Deleted video]", "[Private video]"):
-        return None
-
     track_url = _extract_entry_url(entry, fallback_url=fallback_url)
     if not track_url:
         return None
+
+    title = str(entry.get("title") or "").strip()
+    if title in ("[Deleted video]", "[Private video]"):
+        return None
+
+    # SoundCloud в --flat-playlist для сетов отдает url вида .../author/track-slug без поля title
+    if not title:
+        slug = track_url.rstrip("/").split("/")[-1].split("?")[0]
+        if slug and not slug.isdigit():
+            title = slug.replace("-", " ").strip()
+        else:
+            return None
 
     channel = str(
         entry.get("channel")
@@ -104,7 +114,7 @@ def _map_entry_to_track_item(
     ).strip()
 
     return YtDlpTrackItem(
-        id=str(entry.get("id") or uuid.uuid4()),
+        id=str(uuid.uuid4()),
         source=_detect_source_badge(entry, fallback_url=track_url),
         title=title,
         channel=channel,
@@ -120,17 +130,9 @@ def resolve_ytdlp_url(url: str) -> YtDlpResolveResponse:
     if not clean_url:
         raise ValueError("Укажите ссылку на видео, трек или плейлист.")
 
-    entries = _run_ytdlp_dump_json(clean_url)
+    entries = _run_ytdlp_dump_json(clean_url, flat_playlist=True)
     if not entries:
         raise ValueError("По указанной ссылке не найдено доступных треков или видео.")
-
-    # Определяем название плейлиста/альбома, если оно присутствует в метаданных
-    playlist_title: Optional[str] = None
-    first_playlist = entries[0].get("playlist_title") or entries[0].get("playlist")
-    if isinstance(first_playlist, str) and first_playlist.strip():
-        # Для одиночного видео yt-dlp иногда дублирует title в playlist_title — отсекаем это
-        if len(entries) > 1 or first_playlist.strip() != str(entries[0].get("title", "")).strip():
-            playlist_title = first_playlist.strip()
 
     items: list[YtDlpTrackItem] = []
     for entry in entries:
@@ -139,7 +141,13 @@ def resolve_ytdlp_url(url: str) -> YtDlpResolveResponse:
             items.append(item)
 
     if not items:
-        raise ValueError("Все треки по ссылке недоступны или скрыты.")
+        raise ValueError("По указанной ссылке не найдено доступных треков или видео.")
+
+    playlist_title: Optional[str] = None
+    first_playlist = entries[0].get("playlist_title") or entries[0].get("playlist")
+    if isinstance(first_playlist, str) and first_playlist.strip():
+        if len(items) > 1 or first_playlist.strip() != items[0].title:
+            playlist_title = first_playlist.strip()
 
     return YtDlpResolveResponse(playlist_title=playlist_title, items=items)
 
