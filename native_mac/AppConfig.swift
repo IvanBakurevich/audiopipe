@@ -116,16 +116,32 @@ enum AppConfig {
     }
 
     enum YtDlpTabMode: String, CaseIterable, Identifiable {
-        case byUrl = "По ссылке (URL)"
-        case searchAndBatch = "Поиск и списки"
+        case byUrl = "Ссылка (URL)"
+        case byTitle = "Название трека"
+        case byBatch = "Треклист / Файл"
 
         var id: String { rawValue }
     }
 
     enum YtDlpSearchSource: String, CaseIterable, Identifiable {
+        case both
         case youtube
         case soundcloud
-        case both
+
+        var id: String { rawValue }
+
+        var label: String {
+            switch self {
+            case .both: return "Все"
+            case .youtube: return "YouTube"
+            case .soundcloud: return "SoundCloud"
+            }
+        }
+    }
+
+    enum YtDlpBatchSource: String, CaseIterable, Identifiable {
+        case youtube
+        case soundcloud
 
         var id: String { rawValue }
 
@@ -133,7 +149,6 @@ enum AppConfig {
             switch self {
             case .youtube: return "YouTube"
             case .soundcloud: return "SoundCloud"
-            case .both: return "Оба"
             }
         }
     }

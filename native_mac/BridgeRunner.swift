@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// --- МОСТ К PYTHON CORE ---
 @MainActor
@@ -31,12 +32,21 @@ class BridgeRunner: ObservableObject {
         return candidates.first { FileManager.default.isExecutableFile(atPath: $0) }
     }
 
-    func pickPath(chooseDirectory: Bool, initialPath: String? = nil, completion: @escaping (String) -> Void) {
+    func pickPath(
+        chooseDirectory: Bool,
+        initialPath: String? = nil,
+        allowedTypes: [UTType]? = nil,
+        completion: @escaping (String) -> Void
+    ) {
         let panel = NSOpenPanel()
         panel.canChooseFiles = !chooseDirectory
         panel.canChooseDirectories = chooseDirectory
         panel.allowsMultipleSelection = false
         panel.prompt = chooseDirectory ? "Выбрать папку" : "Выбрать файл"
+
+        if let allowedTypes, !chooseDirectory {
+            panel.allowedContentTypes = allowedTypes
+        }
 
         let startDir = (initialPath?.isEmpty == false) ? initialPath! : AppConfig.defaultContentDir
         if FileManager.default.fileExists(atPath: startDir) {
@@ -186,6 +196,7 @@ class BridgeRunner: ObservableObject {
                         self?.logs += "⏹ Поиск остановлен пользователем.\n"
                         return
                     }
+
                     if process.terminationStatus != 0 {
                         let errText = String(data: errData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "Неизвестная ошибка"
                         self?.logs += "❌ Ошибка поиска:\n\(errText)\n"

@@ -11,7 +11,7 @@ struct YtDlpUrlDownloadView: View {
 
     @State private var downloadFormat: AppConfig.YtDlpDownloadFormat = .mp3Best
     @State private var trackNamingPattern: AppConfig.YtDlpTrackNamingPattern = .title
-    @State private var createSubfolder: Bool = true
+    @State private var createSubfolder: Bool = false
     @State private var subfolderName: String = ""
 
     @State private var showUrlExamplesPopover: Bool = false
@@ -44,14 +44,6 @@ struct YtDlpUrlDownloadView: View {
 
     private var showInvalidUrlError: Bool {
         !trimmedUrl.isEmpty && !isValidSupportedUrl
-    }
-
-    private var isPlaylistContext: Bool {
-        if resolvedPlaylistTitle != nil { return true }
-        guard isValidSupportedUrl, let parsed = URL(string: trimmedUrl) else { return false }
-        let pathLower = parsed.path.lowercased()
-        let queryLower = (parsed.query ?? "").lowercased()
-        return pathLower.contains("/sets/") || queryLower.contains("list=")
     }
 
     private var isYoutubeJamUrl: Bool {
@@ -156,7 +148,7 @@ struct YtDlpUrlDownloadView: View {
                         createSubfolder: $createSubfolder,
                         subfolderName: $subfolderName,
                         emptyPlaceholderText: "Вставьте ссылку на трек или плейлист и нажмите «Найти», чтобы загрузить список дорожек",
-                        isSubfolderControlsDisabled: !isPlaylistContext,
+                        isSubfolderControlsDisabled: false,
                         onDownload: downloadTracks
                     )
                 }
@@ -175,7 +167,7 @@ struct YtDlpUrlDownloadView: View {
                         outputDir: saveDir,
                         format: downloadFormat,
                         namingPattern: trackNamingPattern,
-                        createSubfolder: createSubfolder && isPlaylistContext, // в YtDlpSearchBatchView просто: createSubfolder
+                        createSubfolder: createSubfolder,
                         subfolderName: subfolderName
                     )
                     downloadTracks(request: request)
@@ -225,10 +217,10 @@ struct YtDlpUrlDownloadView: View {
                 : ""
 
             if let title = response.playlistTitle, !title.isEmpty {
+                createSubfolder = true
                 subfolderName = title
                 runner.logs += "✅ Плейлист «\(title)»: найдено треков — \(response.items.count)\(skippedNote)\n"
             } else {
-                subfolderName = ""
                 let trackTitle = response.items.first?.title ?? "Трек"
                 runner.logs += "✅ Найдено: \(trackTitle)\(skippedNote)\n"
             }

@@ -19,7 +19,7 @@ struct YtDlpDownloaderTabView: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .frame(width: 250)
+                .frame(width: 355)
 
                 HStack(spacing: 6) {
                     Text("Директория сохранения:")
@@ -36,14 +36,20 @@ struct YtDlpDownloaderTabView: View {
                 }
             }
 
-            if tabMode == .byUrl {
+            switch tabMode {
+            case .byUrl:
                 YtDlpUrlDownloadView(
                     runner: runner,
                     url: $url,
                     saveDir: $saveDir
                 )
-            } else {
-                YtDlpSearchBatchView(
+            case .byTitle:
+                YtDlpTitleSearchView(
+                    runner: runner,
+                    saveDir: $saveDir
+                )
+            case .byBatch:
+                YtDlpBatchListView(
                     runner: runner,
                     saveDir: $saveDir
                 )
