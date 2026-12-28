@@ -57,10 +57,32 @@ struct YtDlpResolveResponse: Codable {
 
 /// DTO запроса на скачивание выбранных треков
 struct YtDlpDownloadRequest {
-    let urls: [String]
+    let items: [YtDlpTrackItem]
     let outputDir: String
     let format: AppConfig.YtDlpDownloadFormat
     let namingPattern: AppConfig.YtDlpTrackNamingPattern
     let createSubfolder: Bool
     let subfolderName: String
+
+    func toCliArguments() -> [String]? {
+        let payload = items.map { ["url": $0.url, "title": $0.title] }
+        guard let itemsData = try? JSONEncoder().encode(payload),
+              let itemsJson = String(data: itemsData, encoding: .utf8)
+        else {
+            return nil
+        }
+
+        var args = [
+            "ytdlp-download",
+            "--items-json", itemsJson,
+            "--out", outputDir,
+            "--format", format.rawValue,
+            "--pattern", namingPattern.rawValue,
+        ]
+        if createSubfolder {
+            args.append("--create-subfolder")
+            args.append(contentsOf: ["--subfolder-name", subfolderName])
+        }
+        return args
+    }
 }

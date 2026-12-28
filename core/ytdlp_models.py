@@ -39,8 +39,14 @@ class YtDlpResolveResponse:
 
 
 @dataclass(frozen=True)
+class YtDlpDownloadTarget:
+    url: str
+    title: str
+
+
+@dataclass(frozen=True)
 class YtDlpDownloadRequest:
-    urls: list[str]
+    items: list[YtDlpDownloadTarget]
     output_dir: str
     format: YtDlpDownloadFormat
     naming_pattern: YtDlpTrackNamingPattern

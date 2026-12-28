@@ -170,7 +170,7 @@ struct YtDlpUrlDownloadView: View {
                 selectedCount: selectedItems.count,
                 onStartDownload: {
                     let request = YtDlpDownloadRequest(
-                        urls: selectedItems.map(\.url),
+                        items: selectedItems,
                         outputDir: saveDir,
                         format: downloadFormat,
                         namingPattern: trackNamingPattern,
@@ -225,12 +225,16 @@ struct YtDlpUrlDownloadView: View {
             } else {
                 subfolderName = ""
                 let trackTitle = response.items.first?.title ?? "Трек"
-                runner.logs += "✅ Найдено: (trackTitle)\n"
+                runner.logs += "✅ Найдено: \(trackTitle)\n"
             }
         }
     }
 
-    private func downloadTracks(request _: YtDlpDownloadRequest) {
-        // TODO: Подключим реальный вызов CLI скачивания выбранных URL (ytdlp-download)
+    private func downloadTracks(request: YtDlpDownloadRequest) {
+        guard let args = request.toCliArguments() else {
+            runner.logs = "❌ Не удалось сформировать список ссылок для загрузки.\n"
+            return
+        }
+        runner.execute(args: args)
     }
 }

@@ -14,6 +14,14 @@ from core.converter import convert_media_stream
 from core.enumerator import format_track_numbers, undo_last_renaming
 from core.yellowwave_downloader import download_yellowwave_stream
 from core.yellowwave_client import YellowWaveConfig
+from core.ytdlp_downloader import download_ytdlp_stream
+from core.ytdlp_models import (
+    YtDlpDownloadFormat,
+    YtDlpDownloadRequest,
+    YtDlpDownloadTarget,
+    YtDlpTrackNamingPattern,
+)
+
 
 
 def _stream_generator_output(gen):
@@ -46,6 +54,16 @@ def main():
     yt_search_parser.add_argument("--source", required=True)
     yt_search_parser.add_argument("--query")
     yt_search_parser.add_argument("--batch-json")
+
+    # 1.3. Потоковое скачивание выбранных треков (yt-dlp download)
+    yt_dl_parser = subparsers.add_parser("ytdlp-download")
+    yt_dl_parser.add_argument("--items-json", required=True)
+    yt_dl_parser.add_argument("--out", required=True)
+    yt_dl_parser.add_argument("--format", required=True)
+    yt_dl_parser.add_argument("--pattern", required=True)
+    yt_dl_parser.add_argument("--create-subfolder", action="store_true")
+    yt_dl_parser.add_argument("--subfolder-name", default="")
+
 
     # 2. Команда загрузки YellowWave
     yw_parser = subparsers.add_parser("yellow-wave")
@@ -102,6 +120,24 @@ def main():
         else:
             response = search_ytdlp_single(query=args.query or "", source=args.source)
         print(json.dumps(asdict(response), ensure_ascii=False), flush=True)
+
+    elif args.command == "ytdlp-download":
+        raw_items = json.loads(args.items_json)
+        targets = [
+            YtDlpDownloadTarget(url=entry["url"], title=entry.get("title", ""))
+            for entry in raw_items
+        ]
+        request = YtDlpDownloadRequest(
+            items=targets,
+            output_dir=args.out,
+            format=YtDlpDownloadFormat(args.format),
+            naming_pattern=YtDlpTrackNamingPattern(args.pattern),
+            create_subfolder=args.create_subfolder,
+            subfolder_name=args.subfolder_name,
+        )
+        _stream_generator_output(download_ytdlp_stream(request))
+
+
 
     elif args.command == "yellow-wave":
         config = YellowWaveConfig(
