@@ -175,7 +175,7 @@ def resolve_ytdlp_url(url: str, limit: Optional[int] = None) -> YtDlpResolveResp
 
 def _search_on_platform(query: str, prefix: str, limit: int, is_selected: bool) -> list[YtDlpTrackItem]:
     """Выполняет поиск на конкретной площадке (ytsearchN: или scsearchN:)."""
-    entries = _run_ytdlp_dump_json(f"{prefix}{limit}:{query}")
+    entries, _ = _run_ytdlp_dump_json(f"{prefix}{limit}:{query}")
     results: list[YtDlpTrackItem] = []
     for entry in entries:
         item = _map_entry_to_track_item(entry, is_selected=is_selected)
