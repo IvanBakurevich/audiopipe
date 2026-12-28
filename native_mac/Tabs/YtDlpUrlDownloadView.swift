@@ -15,6 +15,7 @@ struct YtDlpUrlDownloadView: View {
     @State private var subfolderName: String = ""
 
     @State private var showUrlExamplesPopover: Bool = false
+    @State private var showJamLimitAlert: Bool = false
 
     private var trimmedUrl: String {
         url.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -53,6 +54,12 @@ struct YtDlpUrlDownloadView: View {
         return pathLower.contains("/sets/") || queryLower.contains("list=")
     }
 
+    private var isYoutubeJamUrl: Bool {
+        guard isValidSupportedUrl, let parsed = URL(string: trimmedUrl) else { return false }
+        let queryLower = (parsed.query ?? "").lowercased()
+        return queryLower.contains("list=rd")
+    }
+
     private var selectedItems: [YtDlpTrackItem] {
         resolvedItems.filter { $0.isSelected }
     }
@@ -86,8 +93,9 @@ struct YtDlpUrlDownloadView: View {
                                         Text("YouTube:")
                                             .font(.caption.bold())
                                             .foregroundStyle(.primary)
-                                        Text(verbatim: "https://www.youtube.com/watch?v=-XXXX")
-                                        Text(verbatim: "https://www.youtube.com/watch?v=XXXX&list=YYYY")
+                                        Text(verbatim: "https://www.youtube.com/watch?v=-xx")
+                                        Text(verbatim: "https://www.youtube.com/watch?v=xx&list=yy")
+                                        Text(verbatim: "https://www.youtube.com/watch?v=xx&list=RD-yy  (Джем)")
                                     }
                                     .font(.caption2.monospaced())
                                     .foregroundStyle(.secondary)
@@ -105,7 +113,7 @@ struct YtDlpUrlDownloadView: View {
                                     .foregroundStyle(.secondary)
                                 }
                                 .padding(12)
-                                .frame(width: 390)
+                                .frame(width: 430)
                             }
 
                             Spacer()
@@ -126,13 +134,11 @@ struct YtDlpUrlDownloadView: View {
                                 )
                                 .onSubmit {
                                     if isValidSupportedUrl {
-                                        resolveUrl(targetUrl: trimmedUrl)
+                                        handleFindButtonTap()
                                     }
                                 }
 
-                            Button(action: {
-                                resolveUrl(targetUrl: trimmedUrl)
-                            }) {
+                            Button(action: handleFindButtonTap) {
                                 Label("Найти", systemImage: "magnifyingglass")
                             }
                             .buttonStyle(.bordered)
@@ -175,14 +181,38 @@ struct YtDlpUrlDownloadView: View {
                 }
             )
         }
+        .alert("Обнаружен YouTube Джем (Mix)", isPresented: $showJamLimitAlert) {
+            Button("Загрузить 50 треков") {
+                resolveUrl(targetUrl: trimmedUrl, limit: 50)
+            }
+            Button("Загрузить весь джем") {
+                resolveUrl(targetUrl: trimmedUrl, limit: nil)
+            }
+            Button("Отмена", role: .cancel) {}
+        } message: {
+            Text("Динамический плейлист может содержать более 1000 треков, и его полный разбор займёт 15–30 секунд.")
+        }
     }
 
-    private func resolveUrl(targetUrl: String) {
+    private func handleFindButtonTap() {
+        if isYoutubeJamUrl {
+            showJamLimitAlert = true
+        } else {
+            resolveUrl(targetUrl: trimmedUrl, limit: nil)
+        }
+    }
+
+    private func resolveUrl(targetUrl: String, limit: Int?) {
         resolvedItems = []
         resolvedPlaylistTitle = nil
 
+        var args = ["ytdlp-resolve", "--url", targetUrl]
+        if let limit {
+            args.append(contentsOf: ["--limit", String(limit)])
+        }
+
         runner.fetchJson(
-            args: ["ytdlp-resolve", "--url", targetUrl],
+            args: args,
             statusMessage: "⏳ Получение информации по ссылке...",
             as: YtDlpResolveResponse.self
         ) { response in
@@ -195,7 +225,7 @@ struct YtDlpUrlDownloadView: View {
             } else {
                 subfolderName = ""
                 let trackTitle = response.items.first?.title ?? "Трек"
-                runner.logs += "✅ Найдено: \(trackTitle)\n"
+                runner.logs += "✅ Найдено: (trackTitle)\n"
             }
         }
     }

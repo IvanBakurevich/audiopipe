@@ -50,7 +50,11 @@ def _extract_entry_url(entry: dict, fallback_url: str = "") -> str:
     return fallback_url
 
 
-def _run_ytdlp_dump_json(target_query: str, flat_playlist: bool = True) -> list[dict]:
+def _run_ytdlp_dump_json(
+    target_query: str,
+    flat_playlist: bool = True,
+    limit: Optional[int] = None,
+) -> list[dict]:
     """Запускает yt-dlp --dump-json и возвращает список JSON-объектов."""
     cmd = [
         "yt-dlp",
@@ -60,6 +64,8 @@ def _run_ytdlp_dump_json(target_query: str, flat_playlist: bool = True) -> list[
     ]
     if flat_playlist:
         cmd.append("--flat-playlist")
+    if limit is not None and limit > 0:
+        cmd.extend(["--playlist-items", f"1:{limit}"])
     cmd.append(target_query)
 
     proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
@@ -124,13 +130,13 @@ def _map_entry_to_track_item(
     )
 
 
-def resolve_ytdlp_url(url: str) -> YtDlpResolveResponse:
+def resolve_ytdlp_url(url: str, limit: Optional[int] = None) -> YtDlpResolveResponse:
     """Разбирает прямую ссылку на трек, видео или плейлист/альбом и возвращает метаданные."""
     clean_url = url.strip()
     if not clean_url:
         raise ValueError("Укажите ссылку на видео, трек или плейлист.")
 
-    entries = _run_ytdlp_dump_json(clean_url, flat_playlist=True)
+    entries = _run_ytdlp_dump_json(clean_url, flat_playlist=True, limit=limit)
     if not entries:
         raise ValueError("По указанной ссылке не найдено доступных треков или видео.")
 

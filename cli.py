@@ -39,6 +39,7 @@ def main():
     # 1.1. Разбор ссылки (yt-dlp resolve URL -> JSON)
     yt_resolve_parser = subparsers.add_parser("ytdlp-resolve")
     yt_resolve_parser.add_argument("--url", required=True)
+    yt_resolve_parser.add_argument("--limit", type=int, default=None)
 
     # 1.2. Поиск одиночный или пакетный по JSON-списку строк (yt-dlp search -> JSON)
     yt_search_parser = subparsers.add_parser("ytdlp-search")
@@ -91,7 +92,7 @@ def main():
         print(result, flush=True)
 
     elif args.command == "ytdlp-resolve":
-        response = resolve_ytdlp_url(args.url)
+        response = resolve_ytdlp_url(args.url, limit=args.limit)
         print(json.dumps(asdict(response), ensure_ascii=False), flush=True)
 
     elif args.command == "ytdlp-search":
