@@ -167,14 +167,15 @@ struct YtDlpUrlDownloadView: View {
             // Нижняя панель кнопок
             YtDlpBottomActionBar(
                 runner: runner,
-                selectedCount: selectedItems.count,
+                selectedItems: selectedItems,
+                downloadFormat: downloadFormat,
                 onStartDownload: {
                     let request = YtDlpDownloadRequest(
                         items: selectedItems,
                         outputDir: saveDir,
                         format: downloadFormat,
                         namingPattern: trackNamingPattern,
-                        createSubfolder: createSubfolder && isPlaylistContext,
+                        createSubfolder: createSubfolder && isPlaylistContext, // в YtDlpSearchBatchView просто: createSubfolder
                         subfolderName: subfolderName
                     )
                     downloadTracks(request: request)

@@ -127,7 +127,8 @@ struct YtDlpSearchBatchView: View {
             // Нижняя панель кнопок
             YtDlpBottomActionBar(
                 runner: runner,
-                selectedCount: selectedItems.count,
+                selectedItems: selectedItems,
+                downloadFormat: downloadFormat,
                 onStartDownload: {
                     let request = YtDlpDownloadRequest(
                         items: selectedItems,

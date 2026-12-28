@@ -170,19 +170,32 @@ struct YtDlpTrackSelectionSection: View {
 /// --- ОБЩАЯ НИЖНЯЯ ПАНЕЛЬ КНОПОК ЗАГРУЗКИ И ОСТАНОВКИ ---
 struct YtDlpBottomActionBar: View {
     @ObservedObject var runner: BridgeRunner
-    let selectedCount: Int
+    let selectedItems: [YtDlpTrackItem]
+    let downloadFormat: AppConfig.YtDlpDownloadFormat
     let onStartDownload: () -> Void
+
+    @State private var showFormatFallbackAlert: Bool = false
+
+    private var hasAudioOnlySources: Bool {
+        selectedItems.contains { $0.source == "SC" }
+    }
 
     var body: some View {
         HStack(spacing: 12) {
-            Button(action: onStartDownload) {
+            Button(action: {
+                if downloadFormat.isVideoFormat, hasAudioOnlySources {
+                    showFormatFallbackAlert = true
+                } else {
+                    onStartDownload()
+                }
+            }) {
                 Text(runner.isRunning
                     ? "Выполняется..."
-                    : (selectedCount == 0 ? "Скачать выбранные" : "Скачать выбранные (\(selectedCount))"))
+                    : (selectedItems.isEmpty ? "Скачать выбранные" : "Скачать выбранные (\(selectedItems.count))"))
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(StyleConfig.BrandProminentButtonStyle())
-            .disabled(runner.isRunning || selectedCount == 0)
+            .disabled(runner.isRunning || selectedItems.isEmpty)
 
             Button(action: {
                 runner.stop()
@@ -193,6 +206,14 @@ struct YtDlpBottomActionBar: View {
             .buttonStyle(.bordered)
             .controlSize(.large)
             .disabled(!runner.isRunning)
+        }
+        .alert("Часть треков не содержит видео", isPresented: $showFormatFallbackAlert) {
+            Button("Продолжить") {
+                onStartDownload()
+            }
+            Button("Отмена", role: .cancel) {}
+        } message: {
+            Text("Выбран видеоформат (MP4), но в списке есть треки из SoundCloud, доступные только в виде аудио (M4A). Они будут сохранены как аудиофайлы. Продолжить?")
         }
     }
 }

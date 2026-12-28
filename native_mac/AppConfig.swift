@@ -146,6 +146,10 @@ enum AppConfig {
 
         var id: String { rawValue }
 
+        var isVideoFormat: Bool {
+            self == .mp4Best || self == .mp41080
+        }
+
         var label: String {
             switch self {
             case .mp3Best: return "Аудио MP3 (макс. качество)"

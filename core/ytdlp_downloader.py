@@ -8,12 +8,10 @@ from core.ytdlp_models import (
     YtDlpTrackNamingPattern,
 )
 
-
 def _sanitize_folder_name(name: str) -> str:
     """Очищает имя подпапки от недопустимых в файловой системе символов."""
     cleaned = "".join("_" if ch in '\\/:*?"<>|' else ch for ch in name).strip()
     return cleaned or "Playlist"
-
 
 def _resolve_target_directory(request: YtDlpDownloadRequest) -> Path:
     """Определяет и создает итоговую директорию сохранения."""
@@ -29,7 +27,6 @@ def _resolve_target_directory(request: YtDlpDownloadRequest) -> Path:
     target_dir.mkdir(parents=True, exist_ok=True)
     return target_dir
 
-
 def _format_file_size(size_bytes: int) -> str:
     """Форматирует размер файла в читаемый вид (КБ / МБ / ГБ)."""
     if size_bytes <= 0:
@@ -41,6 +38,15 @@ def _format_file_size(size_bytes: int) -> str:
         return f"{mb:.1f} МБ"
     return f"{size_bytes / 1024:.0f} КБ"
 
+def _get_expected_extension(download_format: YtDlpDownloadFormat) -> str:
+    """Возвращает ожидаемое расширение файла для выбранного формата."""
+    match download_format:
+        case YtDlpDownloadFormat.MP3_BEST:
+            return ".mp3"
+        case YtDlpDownloadFormat.M4A_BEST:
+            return ".m4a"
+        case YtDlpDownloadFormat.MP4_BEST | YtDlpDownloadFormat.MP4_1080:
+            return ".mp4"
 
 def _build_ytdlp_download_cmd(
     url: str,
@@ -93,7 +99,6 @@ def _build_ytdlp_download_cmd(
     cmd.append(url)
     return cmd
 
-
 def download_ytdlp_stream(request: YtDlpDownloadRequest) -> Generator[str, None, None]:
     """Потоково скачивает выбранные треки и возвращает накопительный лог."""
     items = [item for item in request.items if item.url and item.url.strip()]
@@ -102,6 +107,7 @@ def download_ytdlp_stream(request: YtDlpDownloadRequest) -> Generator[str, None,
         return
 
     target_dir = _resolve_target_directory(request)
+    expected_ext = _get_expected_extension(request.format)
     total = len(items)
     success, failed = 0, 0
 
@@ -127,7 +133,11 @@ def download_ytdlp_stream(request: YtDlpDownloadRequest) -> Generator[str, None,
 
                 if saved_path and saved_path.exists():
                     size_str = _format_file_size(saved_path.stat().st_size)
-                    logs.append(f"[{idx}/{total}] ✓ Готово: {saved_path.name} ({size_str})")
+                    actual_ext = saved_path.suffix.lower()
+                    fallback_note = ""
+                    if actual_ext != expected_ext:
+                        fallback_note = f" ⚠️ [формат {actual_ext.lstrip('.').upper()} вместо {expected_ext.lstrip('.').upper()}]"
+                    logs.append(f"[{idx}/{total}] ✓ Готово: {saved_path.name} ({size_str}){fallback_note}")
                 else:
                     logs.append(f"[{idx}/{total}] ✓ Готово: {display_title}")
             else:
