@@ -1,4 +1,8 @@
 import subprocess
+import time
+from pathlib import Path
+from typing import Generator
+import subprocess
 from pathlib import Path
 from typing import Generator
 from core.utils import clean_path
@@ -64,6 +68,7 @@ def _build_ytdlp_download_cmd(
         "yt-dlp",
         "--no-playlist",
         "--no-warnings",
+        "--no-overwrites",
         "--print",
         "after_move:%(filepath)s",
         "-o",
@@ -109,7 +114,7 @@ def download_ytdlp_stream(request: YtDlpDownloadRequest) -> Generator[str, None,
     target_dir = _resolve_target_directory(request)
     expected_ext = _get_expected_extension(request.format)
     total = len(items)
-    success, failed = 0, 0
+    success, skipped, failed = 0, 0, 0
 
     logs = [
         f"📁 Директория сохранения: {target_dir}",
@@ -123,23 +128,40 @@ def download_ytdlp_stream(request: YtDlpDownloadRequest) -> Generator[str, None,
             logs.append(f"[{idx}/{total}] ⬇️ Скачивание: {display_title}...")
             yield "\n".join(logs)
 
+            start_ts = time.time()
             cmd = _build_ytdlp_download_cmd(item.url.strip(), target_dir, idx, request)
             proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
 
             if proc.returncode == 0:
-                success += 1
-                saved_lines = [line.strip() for line in proc.stdout.splitlines() if line.strip()]
+                saved_lines = [
+                    line.strip()
+                    for line in proc.stdout.splitlines()
+                    if line.strip() and not line.startswith("[")
+                ]
                 saved_path = Path(saved_lines[-1]) if saved_lines else None
+                file_label = saved_path.name if saved_path else display_title
 
-                if saved_path and saved_path.exists():
-                    size_str = _format_file_size(saved_path.stat().st_size)
-                    actual_ext = saved_path.suffix.lower()
-                    fallback_note = ""
-                    if actual_ext != expected_ext:
-                        fallback_note = f" ⚠️ [формат {actual_ext.lstrip('.').upper()} вместо {expected_ext.lstrip('.').upper()}]"
-                    logs.append(f"[{idx}/{total}] ✓ Готово: {saved_path.name} ({size_str}){fallback_note}")
+                # Если файл существовал до запуска команды (mtime < start_ts) — сработал --no-overwrites
+                is_skipped = (
+                    saved_path is not None
+                    and saved_path.exists()
+                    and saved_path.stat().st_mtime < start_ts
+                )
+
+                if is_skipped:
+                    skipped += 1
+                    logs.append(f"[{idx}/{total}] ⏭ Пропущено (уже существует): {file_label}")
                 else:
-                    logs.append(f"[{idx}/{total}] ✓ Готово: {display_title}")
+                    success += 1
+                    if saved_path and saved_path.exists():
+                        size_str = _format_file_size(saved_path.stat().st_size)
+                        actual_ext = saved_path.suffix.lower()
+                        fallback_note = ""
+                        if actual_ext != expected_ext:
+                            fallback_note = f" ⚠️ [формат {actual_ext.lstrip('.').upper()} вместо {expected_ext.lstrip('.').upper()}]"
+                        logs.append(f"[{idx}/{total}] ✓ Готово: {file_label} ({size_str}){fallback_note}")
+                    else:
+                        logs.append(f"[{idx}/{total}] ✓ Готово: {display_title}")
             else:
                 failed += 1
                 err_line = ""
@@ -153,9 +175,11 @@ def download_ytdlp_stream(request: YtDlpDownloadRequest) -> Generator[str, None,
             yield "\n".join(logs)
 
     except KeyboardInterrupt:
-        logs.append(f"\n⏹ Загрузка остановлена пользователем! Успешно: {success}, Ошибок: {failed}")
+        logs.append(
+            f"\n⏹ Загрузка остановлена пользователем! Скачано: {success}, Пропущено: {skipped}, Ошибок: {failed}"
+        )
         yield "\n".join(logs)
         return
 
-    logs.append(f"\n✅ Загрузка завершена! Успешно: {success}, Ошибок: {failed}")
+    logs.append(f"\n✅ Загрузка завершена! Скачано: {success}, Пропущено: {skipped}, Ошибок: {failed}")
     yield "\n".join(logs)
