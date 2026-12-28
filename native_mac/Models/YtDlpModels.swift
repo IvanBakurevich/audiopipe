@@ -48,10 +48,19 @@ struct YtDlpTrackItem: Identifiable, Codable, Hashable {
 struct YtDlpResolveResponse: Codable {
     let playlistTitle: String?
     let items: [YtDlpTrackItem]
+    let skippedCount: Int
 
     enum CodingKeys: String, CodingKey {
         case playlistTitle = "playlist_title"
         case items
+        case skippedCount = "skipped_count"
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        playlistTitle = try container.decodeIfPresent(String.self, forKey: .playlistTitle)
+        items = try container.decode([YtDlpTrackItem].self, forKey: .items)
+        skippedCount = try container.decodeIfPresent(Int.self, forKey: .skippedCount) ?? 0
     }
 }
 

@@ -220,13 +220,17 @@ struct YtDlpUrlDownloadView: View {
             resolvedPlaylistTitle = response.playlistTitle
             resolvedItems = response.items
 
+            let skippedNote = response.skippedCount > 0
+                ? " (⚠️ пропущено недоступных: \(response.skippedCount))"
+                : ""
+
             if let title = response.playlistTitle, !title.isEmpty {
                 subfolderName = title
-                runner.logs += "✅ Плейлист «\(title)»: найдено треков — \(response.items.count)\n"
+                runner.logs += "✅ Плейлист «\(title)»: найдено треков — \(response.items.count)\(skippedNote)\n"
             } else {
                 subfolderName = ""
                 let trackTitle = response.items.first?.title ?? "Трек"
-                runner.logs += "✅ Найдено: \(trackTitle)\n"
+                runner.logs += "✅ Найдено: \(trackTitle)\(skippedNote)\n"
             }
         }
     }

@@ -52,3 +52,9 @@ class YtDlpDownloadRequest:
     naming_pattern: YtDlpTrackNamingPattern
     create_subfolder: bool
     subfolder_name: str
+
+@dataclass(frozen=True)
+class YtDlpResolveResponse:
+    playlist_title: Optional[str]
+    items: list[YtDlpTrackItem]
+    skipped_count: int = 0

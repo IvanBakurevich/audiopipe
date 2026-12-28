@@ -54,8 +54,8 @@ def _run_ytdlp_dump_json(
     target_query: str,
     flat_playlist: bool = True,
     limit: Optional[int] = None,
-) -> list[dict]:
-    """Запускает yt-dlp --dump-json и возвращает список JSON-объектов."""
+) -> tuple[list[dict], int]:
+    """Запускает yt-dlp --dump-json и возвращает (список JSON-объектов, число пропущенных из-за ошибок)."""
     cmd = [
         "yt-dlp",
         "--dump-json",
@@ -82,12 +82,15 @@ def _run_ytdlp_dump_json(
         except json.JSONDecodeError:
             continue
 
+    stderr_errors = sum(
+        1 for line in proc.stderr.splitlines() if line.strip().startswith("ERROR:")
+    )
+
     if not entries and proc.returncode != 0:
         err_msg = proc.stderr.strip() or "Не удалось получить данные от yt-dlp."
         raise RuntimeError(err_msg)
 
-    return entries
-
+    return entries, stderr_errors
 
 def _map_entry_to_track_item(
     entry: dict,
@@ -99,16 +102,19 @@ def _map_entry_to_track_item(
     if not track_url:
         return None
 
+    source_badge = _detect_source_badge(entry, fallback_url=track_url)
     title = str(entry.get("title") or "").strip()
     if title in ("[Deleted video]", "[Private video]"):
         return None
 
-    # SoundCloud в --flat-playlist для сетов отдает url вида .../author/track-slug без поля title
+    # Фолбэк названия из URL-slug актуален только для SoundCloud.
+    # Для YouTube пустой title означает удаленное или скрытое видео.
     if not title:
-        slug = track_url.rstrip("/").split("/")[-1].split("?")[0]
-        if slug and not slug.isdigit():
-            title = slug.replace("-", " ").strip()
-        else:
+        if source_badge == "SC":
+            slug = track_url.rstrip("/").split("/")[-1].split("?")[0]
+            if slug and not slug.isdigit() and slug.lower() != "watch":
+                title = slug.replace("-", " ").strip()
+        if not title:
             return None
 
     channel = str(
@@ -121,7 +127,7 @@ def _map_entry_to_track_item(
 
     return YtDlpTrackItem(
         id=str(uuid.uuid4()),
-        source=_detect_source_badge(entry, fallback_url=track_url),
+        source=source_badge,
         title=title,
         channel=channel,
         duration=_format_duration(entry.get("duration")),
@@ -129,18 +135,15 @@ def _map_entry_to_track_item(
         isSelected=is_selected,
     )
 
-
 def resolve_ytdlp_url(url: str, limit: Optional[int] = None) -> YtDlpResolveResponse:
     """Разбирает прямую ссылку на трек, видео или плейлист/альбом и возвращает метаданные."""
     clean_url = url.strip()
     if not clean_url:
         raise ValueError("Укажите ссылку на видео, трек или плейлист.")
 
-    # SoundCloud в режиме --flat-playlist возвращает только 5 записей без длительности и метаданных,
-    # поэтому для SoundCloud запрашиваем полные записи треков (flat_playlist=False).
     use_flat = "soundcloud.com" not in clean_url.lower()
 
-    entries = _run_ytdlp_dump_json(clean_url, flat_playlist=use_flat, limit=limit)
+    entries, skipped_count = _run_ytdlp_dump_json(clean_url, flat_playlist=use_flat, limit=limit)
     if not entries:
         raise ValueError("По указанной ссылке не найдено доступных треков или видео.")
 
@@ -149,6 +152,8 @@ def resolve_ytdlp_url(url: str, limit: Optional[int] = None) -> YtDlpResolveResp
         item = _map_entry_to_track_item(entry, is_selected=True, fallback_url=clean_url)
         if item is not None:
             items.append(item)
+        else:
+            skipped_count += 1
 
     if not items:
         raise ValueError("По указанной ссылке не найдено доступных треков или видео.")
@@ -159,7 +164,12 @@ def resolve_ytdlp_url(url: str, limit: Optional[int] = None) -> YtDlpResolveResp
         if len(items) > 1 or first_playlist.strip() != items[0].title:
             playlist_title = first_playlist.strip()
 
-    return YtDlpResolveResponse(playlist_title=playlist_title, items=items)
+    return YtDlpResolveResponse(
+        playlist_title=playlist_title,
+        items=items,
+        skipped_count=skipped_count,
+    )
+
 
 
 
