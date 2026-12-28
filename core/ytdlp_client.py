@@ -136,7 +136,11 @@ def resolve_ytdlp_url(url: str, limit: Optional[int] = None) -> YtDlpResolveResp
     if not clean_url:
         raise ValueError("Укажите ссылку на видео, трек или плейлист.")
 
-    entries = _run_ytdlp_dump_json(clean_url, flat_playlist=True, limit=limit)
+    # SoundCloud в режиме --flat-playlist возвращает только 5 записей без длительности и метаданных,
+    # поэтому для SoundCloud запрашиваем полные записи треков (flat_playlist=False).
+    use_flat = "soundcloud.com" not in clean_url.lower()
+
+    entries = _run_ytdlp_dump_json(clean_url, flat_playlist=use_flat, limit=limit)
     if not entries:
         raise ValueError("По указанной ссылке не найдено доступных треков или видео.")
 
@@ -156,6 +160,7 @@ def resolve_ytdlp_url(url: str, limit: Optional[int] = None) -> YtDlpResolveResp
             playlist_title = first_playlist.strip()
 
     return YtDlpResolveResponse(playlist_title=playlist_title, items=items)
+
 
 
 def _search_on_platform(query: str, prefix: str, limit: int, is_selected: bool) -> list[YtDlpTrackItem]:
