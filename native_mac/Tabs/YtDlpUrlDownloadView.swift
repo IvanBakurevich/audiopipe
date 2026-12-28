@@ -47,9 +47,10 @@ struct YtDlpUrlDownloadView: View {
 
     private var isPlaylistContext: Bool {
         if resolvedPlaylistTitle != nil { return true }
-        guard isValidSupportedUrl else { return false }
-        let lower = trimmedUrl.lowercased()
-        return lower.contains("list=") || lower.contains("/sets/")
+        guard isValidSupportedUrl, let parsed = URL(string: trimmedUrl) else { return false }
+        let pathLower = parsed.path.lowercased()
+        let queryLower = (parsed.query ?? "").lowercased()
+        return pathLower.contains("/sets/") || queryLower.contains("list=")
     }
 
     private var selectedItems: [YtDlpTrackItem] {
@@ -177,6 +178,9 @@ struct YtDlpUrlDownloadView: View {
     }
 
     private func resolveUrl(targetUrl: String) {
+        resolvedItems = []
+        resolvedPlaylistTitle = nil
+
         runner.fetchJson(
             args: ["ytdlp-resolve", "--url", targetUrl],
             statusMessage: "⏳ Получение информации по ссылке...",
