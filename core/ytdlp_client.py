@@ -8,6 +8,9 @@ from core.ytdlp_models import (
     YtDlpTrackItem,
 )
 
+AUDIO_PREFERENCE_SUFFIX = "Audio"
+AUDIO_PREFERENCE_SKIP_TOKENS = ("audio", "lyrics", "video", "live", "instrumental", "remix")
+
 
 def _format_duration(seconds_raw: Optional[int | float]) -> str:
     """Форматирует длительность из секунд в строку MM:SS или HH:MM:SS."""
@@ -170,12 +173,26 @@ def resolve_ytdlp_url(url: str, limit: Optional[int] = None) -> YtDlpResolveResp
         skipped_count=skipped_count,
     )
 
+def _apply_audio_preference(query: str, prefer_audio: bool) -> str:
+    """Добавляет суффикс Audio для YouTube-запроса, если он еще не содержит уточняющих тегов."""
+    if not prefer_audio:
+        return query
+    lower_q = query.lower()
+    if any(token in lower_q for token in AUDIO_PREFERENCE_SKIP_TOKENS):
+        return query
+    return f"{query} {AUDIO_PREFERENCE_SUFFIX}"
 
 
-
-def _search_on_platform(query: str, prefix: str, limit: int, is_selected: bool) -> list[YtDlpTrackItem]:
+def _search_on_platform(
+    query: str,
+    prefix: str,
+    limit: int,
+    is_selected: bool,
+    prefer_audio: bool = False,
+) -> list[YtDlpTrackItem]:
     """Выполняет поиск на конкретной площадке (ytsearchN: или scsearchN:)."""
-    entries, _ = _run_ytdlp_dump_json(f"{prefix}{limit}:{query}")
+    effective_query = _apply_audio_preference(query, prefer_audio=(prefer_audio and prefix == "ytsearch"))
+    entries, _ = _run_ytdlp_dump_json(f"{prefix}{limit}:{effective_query}")
     results: list[YtDlpTrackItem] = []
     for entry in entries:
         item = _map_entry_to_track_item(entry, is_selected=is_selected)
@@ -183,8 +200,11 @@ def _search_on_platform(query: str, prefix: str, limit: int, is_selected: bool) 
             results.append(item)
     return results
 
-
-def search_ytdlp_single(query: str, source: YtDlpSearchSource | str) -> YtDlpResolveResponse:
+def search_ytdlp_single(
+    query: str,
+    source: YtDlpSearchSource | str,
+    prefer_audio: bool = False,
+) -> YtDlpResolveResponse:
     """Ищет Топ-5 результатов по одиночному текстовому запросу (галочки сняты по умолчанию)."""
     clean_query = query.strip()
     if not clean_query:
@@ -194,27 +214,64 @@ def search_ytdlp_single(query: str, source: YtDlpSearchSource | str) -> YtDlpRes
     items: list[YtDlpTrackItem] = []
 
     if source_enum in (YtDlpSearchSource.YOUTUBE, YtDlpSearchSource.BOTH):
-        items.extend(_search_on_platform(clean_query, "ytsearch", limit=5, is_selected=False))
+        items.extend(_search_on_platform(clean_query, "ytsearch", limit=5, is_selected=False, prefer_audio=prefer_audio))
 
     if source_enum in (YtDlpSearchSource.SOUNDCLOUD, YtDlpSearchSource.BOTH):
-        items.extend(_search_on_platform(clean_query, "scsearch", limit=5, is_selected=False))
+        items.extend(_search_on_platform(clean_query, "scsearch", limit=5, is_selected=False, prefer_audio=False))
 
     return YtDlpResolveResponse(playlist_title=None, items=items)
 
-
-def search_ytdlp_batch(queries: list[str], source: YtDlpSearchSource | str) -> YtDlpResolveResponse:
-    """Ищет Топ-1 для каждой строки списка (в режиме 'both' результаты идут попарно YT -> SC)."""
-    clean_queries = [q.strip() for q in queries if q and q.strip()]
-    if not clean_queries:
+def search_ytdlp_batch(
+    queries: list[str],
+    source: YtDlpSearchSource | str,
+    prefer_audio: bool = False,
+) -> YtDlpResolveResponse:
+    """Пакетный поиск Топ-1 по списку с дедупликацией ввода, результатов и учетом ненайденных."""
+    raw_queries = [q.strip() for q in queries if q and q.strip()]
+    if not raw_queries:
         raise ValueError("Список запросов пуст.")
 
+    total_input = len(raw_queries)
+
+    # Шаг 1: Дедупликация входных запросов с сохранением порядка
+    unique_queries: list[str] = []
+    seen_queries: set[str] = set()
+    for q in raw_queries:
+        norm = " ".join(q.lower().split())
+        if norm not in seen_queries:
+            seen_queries.add(norm)
+            unique_queries.append(q)
+
+    input_dups_removed = total_input - len(unique_queries)
+
     source_enum = YtDlpSearchSource(source)
+    prefix = "ytsearch" if source_enum == YtDlpSearchSource.YOUTUBE else "scsearch"
+
+    # Шаг 2: Поиск Топ-1 по уникальным запросам + дедупликация результатов по URL
     items: list[YtDlpTrackItem] = []
+    seen_urls: set[str] = set()
+    result_dups_removed = 0
+    not_found: list[str] = []
 
-    for query in clean_queries:
-        if source_enum in (YtDlpSearchSource.YOUTUBE, YtDlpSearchSource.BOTH):
-            items.extend(_search_on_platform(query, "ytsearch", limit=1, is_selected=True))
-        if source_enum in (YtDlpSearchSource.SOUNDCLOUD, YtDlpSearchSource.BOTH):
-            items.extend(_search_on_platform(query, "scsearch", limit=1, is_selected=True))
+    for q in unique_queries:
+        found = _search_on_platform(q, prefix=prefix, limit=1, is_selected=True, prefer_audio=prefer_audio)
+        if not found:
+            not_found.append(q)
+            continue
 
-    return YtDlpResolveResponse(playlist_title=None, items=items)
+        track = found[0]
+        norm_url = track.url.rstrip("/").lower()
+        if norm_url in seen_urls:
+            result_dups_removed += 1
+        else:
+            seen_urls.add(norm_url)
+            items.append(track)
+
+    return YtDlpResolveResponse(
+        playlist_title=None,
+        items=items,
+        total_input_count=total_input,
+        input_duplicates_removed=input_dups_removed,
+        result_duplicates_removed=result_dups_removed,
+        not_found_queries=not_found,
+    )

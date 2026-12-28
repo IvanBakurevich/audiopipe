@@ -54,6 +54,7 @@ def main():
     yt_search_parser.add_argument("--source", required=True)
     yt_search_parser.add_argument("--query")
     yt_search_parser.add_argument("--batch-json")
+    yt_search_parser.add_argument("--prefer-audio", action="store_true")
 
     # 1.3. Потоковое скачивание выбранных треков (yt-dlp download)
     yt_dl_parser = subparsers.add_parser("ytdlp-download")
@@ -116,9 +117,17 @@ def main():
     elif args.command == "ytdlp-search":
         if args.batch_json:
             queries = json.loads(args.batch_json)
-            response = search_ytdlp_batch(queries=queries, source=args.source)
+            response = search_ytdlp_batch(
+                queries=queries,
+                source=args.source,
+                prefer_audio=args.prefer_audio,
+            )
         else:
-            response = search_ytdlp_single(query=args.query or "", source=args.source)
+            response = search_ytdlp_single(
+                query=args.query or "",
+                source=args.source,
+                prefer_audio=args.prefer_audio,
+            )
         print(json.dumps(asdict(response), ensure_ascii=False), flush=True)
 
     elif args.command == "ytdlp-download":

@@ -216,14 +216,26 @@ struct YtDlpBatchListView: View {
         }
         runner.fetchJson(
             args: args,
-            statusMessage: "⏳ Пакетный поиск по списку ((queries.count) строк, источник: (source.label))...",
+            statusMessage: "⏳ Пакетный поиск по списку (\(queries.count) строк, источник: \(source.label))...",
             as: YtDlpResolveResponse.self
         ) { response in
             searchResults = response.items
+
+            if response.inputDuplicatesRemoved > 0 {
+                runner.logs += "ℹ️ Убрано дубликатов из списка ввода: \(response.inputDuplicatesRemoved)\n"
+            }
+            if response.resultDuplicatesRemoved > 0 {
+                runner.logs += "ℹ️ Убрано дубликатов в результатах поиска: \(response.resultDuplicatesRemoved)\n"
+            }
+            if !response.notFoundQueries.isEmpty {
+                let joined = response.notFoundQueries.joined(separator: ", ")
+                runner.logs += "⚠️ Не найдено (\(response.notFoundQueries.count)): \(joined)\n"
+            }
+
             if response.items.isEmpty {
                 runner.logs += "⚠️ По указанному списку треков ничего не найдено.\n"
             } else {
-                runner.logs += "✅ Подобрано треков: (response.items.count) (из (queries.count) запросов)\n"
+                runner.logs += "✅ Готово! Подобрано треков: \(response.items.count)\n"
             }
         }
     }

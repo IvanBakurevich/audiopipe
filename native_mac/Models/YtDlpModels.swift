@@ -49,11 +49,19 @@ struct YtDlpResolveResponse: Codable {
     let playlistTitle: String?
     let items: [YtDlpTrackItem]
     let skippedCount: Int
+    let totalInputCount: Int
+    let inputDuplicatesRemoved: Int
+    let resultDuplicatesRemoved: Int
+    let notFoundQueries: [String]
 
     enum CodingKeys: String, CodingKey {
         case playlistTitle = "playlist_title"
         case items
         case skippedCount = "skipped_count"
+        case totalInputCount = "total_input_count"
+        case inputDuplicatesRemoved = "input_duplicates_removed"
+        case resultDuplicatesRemoved = "result_duplicates_removed"
+        case notFoundQueries = "not_found_queries"
     }
 
     init(from decoder: Decoder) throws {
@@ -61,6 +69,10 @@ struct YtDlpResolveResponse: Codable {
         playlistTitle = try container.decodeIfPresent(String.self, forKey: .playlistTitle)
         items = try container.decode([YtDlpTrackItem].self, forKey: .items)
         skippedCount = try container.decodeIfPresent(Int.self, forKey: .skippedCount) ?? 0
+        totalInputCount = try container.decodeIfPresent(Int.self, forKey: .totalInputCount) ?? 0
+        inputDuplicatesRemoved = try container.decodeIfPresent(Int.self, forKey: .inputDuplicatesRemoved) ?? 0
+        resultDuplicatesRemoved = try container.decodeIfPresent(Int.self, forKey: .resultDuplicatesRemoved) ?? 0
+        notFoundQueries = try container.decodeIfPresent([String].self, forKey: .notFoundQueries) ?? []
     }
 }
 
