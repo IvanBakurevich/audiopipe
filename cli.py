@@ -6,7 +6,10 @@ if deps_dir.is_dir():
     sys.path.insert(0, str(deps_dir))
 
 import argparse
+import json
+from dataclasses import asdict
 from core.downloader import download_media
+from core.ytdlp_client import resolve_ytdlp_url, search_ytdlp_batch, search_ytdlp_single
 from core.converter import convert_media_stream
 from core.enumerator import format_track_numbers, undo_last_renaming
 from core.yellowwave_downloader import download_yellowwave_stream
@@ -32,6 +35,16 @@ def main():
     dl_parser.add_argument("--query", required=True)
     dl_parser.add_argument("--mode", required=True)
     dl_parser.add_argument("--out", required=True)
+
+    # 1.1. Разбор ссылки (yt-dlp resolve URL -> JSON)
+    yt_resolve_parser = subparsers.add_parser("ytdlp-resolve")
+    yt_resolve_parser.add_argument("--url", required=True)
+
+    # 1.2. Поиск одиночный или пакетный по JSON-списку строк (yt-dlp search -> JSON)
+    yt_search_parser = subparsers.add_parser("ytdlp-search")
+    yt_search_parser.add_argument("--source", required=True)
+    yt_search_parser.add_argument("--query")
+    yt_search_parser.add_argument("--batch-json")
 
     # 2. Команда загрузки YellowWave
     yw_parser = subparsers.add_parser("yellow-wave")
@@ -76,6 +89,18 @@ def main():
         print("⏳ Запуск загрузки...", flush=True)
         result = download_media(args.query, args.mode, args.out)
         print(result, flush=True)
+
+    elif args.command == "ytdlp-resolve":
+        response = resolve_ytdlp_url(args.url)
+        print(json.dumps(asdict(response), ensure_ascii=False), flush=True)
+
+    elif args.command == "ytdlp-search":
+        if args.batch_json:
+            queries = json.loads(args.batch_json)
+            response = search_ytdlp_batch(queries=queries, source=args.source)
+        else:
+            response = search_ytdlp_single(query=args.query or "", source=args.source)
+        print(json.dumps(asdict(response), ensure_ascii=False), flush=True)
 
     elif args.command == "yellow-wave":
         config = YellowWaveConfig(

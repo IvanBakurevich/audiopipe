@@ -143,12 +143,41 @@ struct YtDlpSearchBatchView: View {
         }
     }
 
-    private func searchSingle(query _: String, source _: AppConfig.YtDlpSearchSource) {
-        // TODO: Подключим реальный вызов CLI поиска Топ-5 для query и source
+    private func searchSingle(query: String, source: AppConfig.YtDlpSearchSource) {
+        runner.fetchJson(
+            args: ["ytdlp-search", "--source", source.rawValue, "--query", query],
+            statusMessage: "⏳ Поиск «\(query)» (\(source.label))...",
+            as: YtDlpResolveResponse.self
+        ) { response in
+            searchResults = response.items
+            if response.items.isEmpty {
+                runner.logs += "⚠️ По запросу «\(query)» ничего не найдено.\n"
+            } else {
+                runner.logs += "✅ Найдено вариантов: \(response.items.count)\n"
+            }
+        }
     }
 
-    private func searchBatch(queries _: [String], source _: AppConfig.YtDlpSearchSource) {
-        // TODO: Подключим реальный вызов CLI поиска Топ-1 для каждой строки queries
+    private func searchBatch(queries: [String], source: AppConfig.YtDlpSearchSource) {
+        guard let jsonData = try? JSONEncoder().encode(queries),
+              let jsonString = String(data: jsonData, encoding: .utf8)
+        else {
+            runner.logs = "❌ Не удалось сформировать список запросов.\n"
+            return
+        }
+
+        runner.fetchJson(
+            args: ["ytdlp-search", "--source", source.rawValue, "--batch-json", jsonString],
+            statusMessage: "⏳ Пакетный поиск по списку (\(queries.count) строк, источник: \(source.label))...",
+            as: YtDlpResolveResponse.self
+        ) { response in
+            searchResults = response.items
+            if response.items.isEmpty {
+                runner.logs += "⚠️ По указанному списку треков ничего не найдено.\n"
+            } else {
+                runner.logs += "✅ Подобрано треков: \(response.items.count) (из \(queries.count) запросов)\n"
+            }
+        }
     }
 
     private func downloadTracks(request _: YtDlpDownloadRequest) {

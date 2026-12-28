@@ -23,6 +23,19 @@ struct YtDlpTrackSelectionSection: View {
         !items.isEmpty && selectedItems.count == items.count
     }
 
+    private func selectionBinding(for item: YtDlpTrackItem) -> Binding<Bool> {
+        Binding(
+            get: {
+                items.first(where: { $0.id == item.id })?.isSelected ?? false
+            },
+            set: { newValue in
+                if let index = items.firstIndex(where: { $0.id == item.id }) {
+                    items[index].isSelected = newValue
+                }
+            }
+        )
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             // Интерактивный чек-лист найденных треков
@@ -60,9 +73,9 @@ struct YtDlpTrackSelectionSection: View {
 
                     ScrollView {
                         VStack(spacing: 3) {
-                            ForEach($items) { $item in
+                            ForEach(items) { item in
                                 HStack(spacing: 8) {
-                                    Toggle("", isOn: $item.isSelected)
+                                    Toggle("", isOn: selectionBinding(for: item))
                                         .toggleStyle(.checkbox)
                                         .labelsHidden()
 

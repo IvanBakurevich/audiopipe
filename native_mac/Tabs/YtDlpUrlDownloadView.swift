@@ -177,32 +177,22 @@ struct YtDlpUrlDownloadView: View {
     }
 
     private func resolveUrl(targetUrl: String) {
-        // TODO: Заменим на реальный вызов CLI разбора ссылки (ytdlp-resolve)
-        let isDemoPlaylist = targetUrl.lowercased().contains("list=") || targetUrl.lowercased().contains("/sets/")
-        if isDemoPlaylist {
-            let demoResponse = YtDlpResolveResponse(
-                playlistTitle: "VULTURES 1",
-                items: [
-                    YtDlpTrackItem(source: "YT", title: "STARS", channel: "¥$ - Topic", duration: "01:55", url: "https://youtube.com", isSelected: true),
-                    YtDlpTrackItem(source: "YT", title: "KEYS TO MY LIFE", channel: "¥$ - Topic", duration: "02:54", url: "https://youtube.com", isSelected: true),
-                    YtDlpTrackItem(source: "YT", title: "CARNIVAL", channel: "¥$ - Topic", duration: "04:24", url: "https://youtube.com", isSelected: true),
-                ]
-            )
-            resolvedPlaylistTitle = demoResponse.playlistTitle
-            resolvedItems = demoResponse.items
-            if let title = demoResponse.playlistTitle {
+        runner.fetchJson(
+            args: ["ytdlp-resolve", "--url", targetUrl],
+            statusMessage: "⏳ Получение информации по ссылке...",
+            as: YtDlpResolveResponse.self
+        ) { response in
+            resolvedPlaylistTitle = response.playlistTitle
+            resolvedItems = response.items
+
+            if let title = response.playlistTitle, !title.isEmpty {
                 subfolderName = title
+                runner.logs += "✅ Плейлист «\(title)»: найдено треков — \(response.items.count)\n"
+            } else {
+                subfolderName = ""
+                let trackTitle = response.items.first?.title ?? "Трек"
+                runner.logs += "✅ Найдено: \(trackTitle)\n"
             }
-        } else {
-            let demoResponse = YtDlpResolveResponse(
-                playlistTitle: nil,
-                items: [
-                    YtDlpTrackItem(source: "YT", title: "CARNIVAL (Official Audio)", channel: "¥$ - Topic", duration: "04:24", url: targetUrl, isSelected: true),
-                ]
-            )
-            resolvedPlaylistTitle = nil
-            resolvedItems = demoResponse.items
-            subfolderName = ""
         }
     }
 
