@@ -182,6 +182,10 @@ class BridgeRunner: ObservableObject {
                     self?.activeProcess = nil
                     self?.isRunning = false
 
+                    if process.terminationStatus == 130 || process.terminationReason == .uncaughtSignal {
+                        self?.logs += "⏹ Поиск остановлен пользователем.\n"
+                        return
+                    }
                     if process.terminationStatus != 0 {
                         let errText = String(data: errData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "Неизвестная ошибка"
                         self?.logs += "❌ Ошибка поиска:\n\(errText)\n"

@@ -155,4 +155,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:
+        print("⏹ Операция остановлена пользователем.", flush=True)
+        sys.exit(130)
