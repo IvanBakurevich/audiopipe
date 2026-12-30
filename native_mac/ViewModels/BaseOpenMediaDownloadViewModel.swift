@@ -1,10 +1,12 @@
+import Combine
 import Foundation
 import SwiftUI
 
-/// --- БАЗОВАЯ VIEWMODEL ДЛЯ ВСЕХ ПОДВКЛАДОК YT-DLP ---
+/// --- БАЗОВАЯ VIEWMODEL ДЛЯ ВСЕХ ПОДВКЛАДОК OPENMEDIA ---
 @MainActor
 class BaseOpenMediaDownloadViewModel: ObservableObject {
     let runner = BridgeRunner()
+    private var runnerCancellable: AnyCancellable?
 
     @Published var items: [OpenMediaTrackItem] = []
     @Published var downloadFormat: AppConfig.OpenMediaDownloadFormat
@@ -22,6 +24,11 @@ class BaseOpenMediaDownloadViewModel: ObservableObject {
         self.trackNamingPattern = trackNamingPattern
         self.createSubfolder = createSubfolder
         self.subfolderName = subfolderName
+
+        // Пробрасываем события изменения runner (isRunning / logs) наверх в ViewModel для мгновенного обновления UI
+        runnerCancellable = runner.objectWillChange.sink { [weak self] _ in
+            self?.objectWillChange.send()
+        }
     }
 
     var selectedItems: [OpenMediaTrackItem] {

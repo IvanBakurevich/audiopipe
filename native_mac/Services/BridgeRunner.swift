@@ -69,6 +69,8 @@ class BridgeRunner: ObservableObject {
     }
 
     func execute(args: [String]) {
+        guard !isRunning else { return }
+
         let prepared = makeProcess(args: args)
         guard let process = prepared.process else {
             logs = prepared.error ?? "❌ Не удалось подготовить процесс."
@@ -121,6 +123,8 @@ class BridgeRunner: ObservableObject {
         as _: T.Type,
         completion: @escaping @MainActor (T) -> Void
     ) {
+        guard !isRunning else { return }
+
         let prepared = makeProcess(args: args)
         guard let process = prepared.process else {
             logs = prepared.error ?? "❌ Не удалось подготовить процесс."
