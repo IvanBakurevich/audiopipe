@@ -300,10 +300,10 @@ def search_ytdlp_single(
     source_enum = YtDlpSearchSource(source)
     items: list[YtDlpTrackItem] = []
 
-    if source_enum in (YtDlpSearchSource.YOUTUBE, YtDlpSearchSource.BOTH):
+    if source_enum in (YtDlpSearchSource.YOUTUBE, YtDlpSearchSource.ALL):
         items.extend(_search_on_platform(clean_query, "ytsearch", limit=5, is_selected=False, prefer_audio=prefer_audio))
 
-    if source_enum in (YtDlpSearchSource.SOUNDCLOUD, YtDlpSearchSource.BOTH):
+    if source_enum in (YtDlpSearchSource.SOUNDCLOUD, YtDlpSearchSource.ALL):
         items.extend(_search_on_platform(clean_query, "scsearch", limit=5, is_selected=False, prefer_audio=False))
 
     return YtDlpResolveResponse(playlist_title=None, items=items)

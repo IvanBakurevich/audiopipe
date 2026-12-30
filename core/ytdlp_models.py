@@ -5,7 +5,7 @@ from typing import Optional
 class YtDlpSearchSource(StrEnum):
     YOUTUBE = "youtube"
     SOUNDCLOUD = "soundcloud"
-    BOTH = "both"
+    ALL = "all"
 
 class YtDlpDownloadFormat(StrEnum):
     MP3_BEST = "mp3_best"
