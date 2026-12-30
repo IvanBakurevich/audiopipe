@@ -17,6 +17,16 @@ class YtDlpTrackNamingPattern(StrEnum):
     TITLE = "title"
     INDEX_TITLE = "index_title"
 
+class YtDlpUrlResolveMode(StrEnum):
+    AUTO = "auto"
+    SINGLE = "single"
+    PLAYLIST = "playlist"
+    JAM_URL_25 = "jam_url_25"
+    JAM_URL_50 = "jam_url_50"
+    JAM_TRACK_25 = "jam_track_25"
+    JAM_TRACK_50 = "jam_track_50"
+
+
 @dataclass(frozen=True)
 class YtDlpTrackItem:
     id: str

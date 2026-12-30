@@ -6,6 +6,7 @@ struct YtDlpUrlDownloadView: View {
     @Binding var url: String
     @Binding var saveDir: String
 
+    @State private var resolveMode: YtDlpUrlResolveMode = .single
     @State private var resolvedItems: [YtDlpTrackItem] = []
     @State private var resolvedPlaylistTitle: String? = nil
 
@@ -15,41 +16,13 @@ struct YtDlpUrlDownloadView: View {
     @State private var subfolderName: String = ""
 
     @State private var showUrlExamplesPopover: Bool = false
-    @State private var showJamLimitAlert: Bool = false
 
     private var trimmedUrl: String {
         url.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private var isValidSupportedUrl: Bool {
-        guard !trimmedUrl.isEmpty,
-              let parsed = URL(string: trimmedUrl),
-              let scheme = parsed.scheme?.lowercased(),
-              scheme == "http" || scheme == "https",
-              let host = parsed.host?.lowercased()
-        else {
-            return false
-        }
-
-        let isYoutube = host == "youtu.be"
-            || host == "youtube.com"
-            || host.hasSuffix(".youtube.com")
-        let isSoundCloud = host == "soundcloud.com"
-            || host.hasSuffix(".soundcloud.com")
-
-        // Проверяем, что после домена есть конкретный путь (а не просто главная страница)
-        let hasPath = parsed.path.count > 1 || (parsed.query?.isEmpty == false)
-        return (isYoutube || isSoundCloud) && hasPath
-    }
-
-    private var showInvalidUrlError: Bool {
-        !trimmedUrl.isEmpty && !isValidSupportedUrl
-    }
-
-    private var isYoutubeJamUrl: Bool {
-        guard isValidSupportedUrl, let parsed = URL(string: trimmedUrl) else { return false }
-        let queryLower = (parsed.query ?? "").lowercased()
-        return queryLower.contains("list=rd")
+    private var urlAnalysis: YtDlpUrlAnalysis {
+        YtDlpUrlAnalyzer.analyze(trimmedUrl)
     }
 
     private var selectedItems: [YtDlpTrackItem] {
@@ -60,82 +33,102 @@ struct YtDlpUrlDownloadView: View {
         VStack(alignment: .leading, spacing: 8) {
             GroupBox {
                 VStack(alignment: .leading, spacing: 6) {
-                    // Строка 1: Заголовок + поповер с примерами + индикатор ошибки + поле URL + кнопка Найти
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack(spacing: 6) {
-                            Text("Ссылка на видео, трек или плейлист (YouTube / SoundCloud)")
-                                .font(.caption.bold())
-                                .foregroundColor(.secondary)
-
-                            Button(action: {
-                                showUrlExamplesPopover.toggle()
-                            }) {
-                                Image(systemName: "questionmark.circle")
-                                    .font(.caption)
+                    // Строка 1: Поле URL -> Режим (контекстный дропдаун) -> Кнопка Найти
+                    HStack(alignment: .bottom, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(spacing: 6) {
+                                Text("Ссылка на видео, трек или плейлист (YouTube / SoundCloud)")
+                                    .font(.caption.bold())
                                     .foregroundColor(.secondary)
-                            }
-                            .buttonStyle(.borderless)
-                            .help("Показать примеры поддерживаемых ссылок")
-                            .popover(isPresented: $showUrlExamplesPopover, arrowEdge: .trailing) {
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Text("Примеры поддерживаемых ссылок")
-                                        .font(.headline)
 
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text("YouTube:")
-                                            .font(.caption.bold())
-                                            .foregroundStyle(.primary)
-                                        Text(verbatim: "https://www.youtube.com/watch?v=-xx")
-                                        Text(verbatim: "https://www.youtube.com/watch?v=xx&list=yy")
-                                        Text(verbatim: "https://www.youtube.com/watch?v=xx&list=RD-yy  (Джем)")
-                                    }
-                                    .font(.caption2.monospaced())
-                                    .foregroundStyle(.secondary)
-
-                                    Divider()
-
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text("SoundCloud:")
-                                            .font(.caption.bold())
-                                            .foregroundStyle(.primary)
-                                        Text(verbatim: "https://soundcloud.com/author/title")
-                                        Text(verbatim: "https://soundcloud.com/author/sets/title")
-                                    }
-                                    .font(.caption2.monospaced())
-                                    .foregroundStyle(.secondary)
+                                Button(action: {
+                                    showUrlExamplesPopover.toggle()
+                                }) {
+                                    Image(systemName: "questionmark.circle")
+                                        .font(.caption)
+                                        .foregroundColor(.secondary)
                                 }
-                                .padding(12)
-                                .frame(width: 430)
+                                .buttonStyle(.borderless)
+                                .help("Показать примеры поддерживаемых ссылок")
+                                .popover(isPresented: $showUrlExamplesPopover, arrowEdge: .trailing) {
+                                    VStack(alignment: .leading, spacing: 8) {
+                                        Text("Примеры поддерживаемых ссылок")
+                                            .font(.headline)
+
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text("YouTube:")
+                                                .font(.caption.bold())
+                                                .foregroundStyle(.primary)
+                                            Text(verbatim: "https://youtube.com")
+                                            Text(verbatim: "https://youtube.com")
+                                            Text(verbatim: "https://youtube.com  (Джем)")
+                                        }
+                                        .font(.caption2.monospaced())
+                                        .foregroundStyle(.secondary)
+
+                                        Divider()
+
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text("SoundCloud:")
+                                                .font(.caption.bold())
+                                                .foregroundStyle(.primary)
+                                            Text(verbatim: "https://soundcloud.com")
+                                            Text(verbatim: "https://soundcloud.com")
+                                        }
+                                        .font(.caption2.monospaced())
+                                        .foregroundStyle(.secondary)
+                                    }
+                                    .padding(12)
+                                    .frame(width: 430)
+                                }
+
+                                Spacer()
+
+                                if urlAnalysis.isInvalidInput {
+                                    Text("⚠️ Укажите корректную ссылку на YouTube или SoundCloud")
+                                        .font(.caption2)
+                                        .foregroundColor(.red)
+                                }
                             }
 
-                            Spacer()
-
-                            if showInvalidUrlError {
-                                Text("⚠️ Укажите корректную ссылку на YouTube или SoundCloud")
-                                    .font(.caption2)
-                                    .foregroundColor(.red)
-                            }
-                        }
-
-                        HStack(spacing: 8) {
                             TextField("https://youtube.com... или https://soundcloud.com...", text: $url)
                                 .textFieldStyle(.roundedBorder)
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 6)
-                                        .stroke(showInvalidUrlError ? Color.red.opacity(0.8) : Color.clear, lineWidth: 1)
+                                        .stroke(urlAnalysis.isInvalidInput ? Color.red.opacity(0.8) : Color.clear, lineWidth: 1)
                                 )
+                                .onChange(of: url) { _, newValue in
+                                    let analysis = YtDlpUrlAnalyzer.analyze(newValue)
+                                    resolveMode = analysis.defaultMode
+                                }
                                 .onSubmit {
-                                    if isValidSupportedUrl {
-                                        handleFindButtonTap()
+                                    if urlAnalysis.isValid {
+                                        resolveUrl(targetUrl: trimmedUrl, mode: resolveMode)
                                     }
                                 }
-
-                            Button(action: handleFindButtonTap) {
-                                Label("Найти", systemImage: "magnifyingglass")
-                            }
-                            .buttonStyle(.bordered)
-                            .disabled(runner.isRunning || !isValidSupportedUrl)
                         }
+
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Режим")
+                                .font(.caption.bold())
+                                .foregroundColor(.secondary)
+                            Picker("", selection: $resolveMode) {
+                                ForEach(urlAnalysis.availableModes) { mode in
+                                    Text(mode.label).tag(mode)
+                                }
+                            }
+                            .labelsHidden()
+                            .frame(width: 175)
+                            .disabled(!urlAnalysis.isValid || urlAnalysis.availableModes.count <= 1)
+                        }
+
+                        Button(action: {
+                            resolveUrl(targetUrl: trimmedUrl, mode: resolveMode)
+                        }) {
+                            Label("Найти", systemImage: "magnifyingglass")
+                        }
+                        .buttonStyle(.bordered)
+                        .disabled(runner.isRunning || !urlAnalysis.isValid)
                     }
 
                     // Строка 2 и 3: Общая таблица треков и настройки скачивания
@@ -174,39 +167,21 @@ struct YtDlpUrlDownloadView: View {
                 }
             )
         }
-        .alert("Обнаружен YouTube Джем (Mix)", isPresented: $showJamLimitAlert) {
-            Button("Загрузить 50 треков") {
-                resolveUrl(targetUrl: trimmedUrl, limit: 50)
-            }
-            Button("Загрузить весь джем") {
-                resolveUrl(targetUrl: trimmedUrl, limit: nil)
-            }
-            Button("Отмена", role: .cancel) {}
-        } message: {
-            Text("Динамический плейлист может содержать более 1000 треков, и его полный разбор займёт 15–30 секунд.")
-        }
     }
 
-    private func handleFindButtonTap() {
-        if isYoutubeJamUrl {
-            showJamLimitAlert = true
-        } else {
-            resolveUrl(targetUrl: trimmedUrl, limit: nil)
-        }
-    }
-
-    private func resolveUrl(targetUrl: String, limit: Int?) {
+    private func resolveUrl(targetUrl: String, mode: YtDlpUrlResolveMode) {
         resolvedItems = []
         resolvedPlaylistTitle = nil
 
-        var args = ["ytdlp-resolve", "--url", targetUrl]
-        if let limit {
-            args.append(contentsOf: ["--limit", String(limit)])
-        }
+        let args = [
+            "ytdlp-resolve",
+            "--url", targetUrl,
+            "--mode", mode.rawValue,
+        ]
 
         runner.fetchJson(
             args: args,
-            statusMessage: "⏳ Получение информации по ссылке...",
+            statusMessage: "⏳ Получение информации по ссылке (\(mode.label))...",
             as: YtDlpResolveResponse.self
         ) { response in
             resolvedPlaylistTitle = response.playlistTitle

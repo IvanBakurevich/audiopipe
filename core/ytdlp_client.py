@@ -2,15 +2,87 @@ import json
 import subprocess
 import uuid
 from typing import Optional
+from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
 from core.ytdlp_models import (
     YtDlpResolveResponse,
     YtDlpSearchSource,
     YtDlpTrackItem,
+    YtDlpUrlResolveMode,
 )
+
+YOUTUBE_HOST = "youtube.com"
+SOUNDCLOUD_HOST = "soundcloud.com"
 
 AUDIO_PREFERENCE_SUFFIX = "Audio"
 AUDIO_PREFERENCE_SKIP_TOKENS = ("audio", "lyrics", "video", "live", "instrumental", "remix")
 
+def _extract_youtube_video_id(parsed_url) -> Optional[str]:
+    """Извлекает 11-символьный video_id из стандартной или короткой ссылки YouTube."""
+    host = (parsed_url.hostname or "").lower()
+    if host == "youtu.be":
+        vid = parsed_url.path.strip("/").split("/")[0]
+        return vid or None
+    qs = parse_qs(parsed_url.query)
+    v_list = qs.get("v")
+    if v_list and v_list[0]:
+        return v_list[0]
+    return None
+
+def _prepare_target_url_and_flags(
+    clean_url: str,
+    mode: YtDlpUrlResolveMode,
+) -> tuple[str, bool, bool, Optional[int]]:
+    """Возвращает (подготовленный_url, flat_playlist, no_playlist, limit)."""
+    parsed = urlparse(clean_url)
+    host = (parsed.hostname or "").lower()
+    is_soundcloud = SOUNDCLOUD_HOST in host
+    qs = parse_qs(parsed.query)
+    video_id = _extract_youtube_video_id(parsed)
+
+    if mode == YtDlpUrlResolveMode.SINGLE:
+        if is_soundcloud and "in" in qs:
+            del qs["in"]
+            clean_url = urlunparse(parsed._replace(query=urlencode(qs, doseq=True)))
+        elif not is_soundcloud and video_id:
+            clean_url = urlunparse(("https", YOUTUBE_HOST, "/watch", "", urlencode({"v": video_id}), ""))
+        return clean_url, False, True, None
+
+    if mode == YtDlpUrlResolveMode.PLAYLIST:
+        if is_soundcloud and "in" in qs and qs["in"]:
+            set_path = "/" + qs["in"][0].lstrip("/")
+            clean_url = urlunparse(("https", SOUNDCLOUD_HOST, set_path, "", "", ""))
+        elif not is_soundcloud:
+            list_vals = qs.get("list", [])
+            if list_vals and list_vals[0]:
+                clean_url = urlunparse(("https", YOUTUBE_HOST, "/playlist", "", urlencode({"list": list_vals[0]}), ""))
+        return clean_url, (not is_soundcloud), False, None
+
+    if mode in (YtDlpUrlResolveMode.JAM_URL_25, YtDlpUrlResolveMode.JAM_URL_50):
+        limit = 25 if mode == YtDlpUrlResolveMode.JAM_URL_25 else 50
+        list_vals = qs.get("list", [])
+        rd_id = next((val for val in list_vals if val.lower().startswith("rd")), None)
+        if rd_id:
+            # Опорное видео джема вшито в rd_id после префикса 'RD' (для стандартных RD<video_id>)
+            seed_video = rd_id[2:] if len(rd_id) == 13 else None
+            query_params = {"list": rd_id}
+            if seed_video:
+                query_params["v"] = seed_video
+            clean_url = urlunparse(("https", YOUTUBE_HOST, "/watch", "", urlencode(query_params), ""))
+        elif video_id:
+            jam_query = urlencode({"v": video_id, "list": f"RD{video_id}"})
+            clean_url = urlunparse(("https", YOUTUBE_HOST, "/watch", "", jam_query, ""))
+        return clean_url, True, False, limit
+
+    if mode in (YtDlpUrlResolveMode.JAM_TRACK_25, YtDlpUrlResolveMode.JAM_TRACK_50):
+        limit = 25 if mode == YtDlpUrlResolveMode.JAM_TRACK_25 else 50
+        if video_id:
+            jam_query = urlencode({"v": video_id, "list": f"RD{video_id}"})
+            clean_url = urlunparse(("https", YOUTUBE_HOST, "/watch", "", jam_query, ""))
+        return clean_url, True, False, limit
+
+    # Режим AUTO (обратная совместимость)
+    use_flat = not is_soundcloud
+    return clean_url, use_flat, False, None
 
 def _format_duration(seconds_raw: Optional[int | float]) -> str:
     """Форматирует длительность из секунд в строку MM:SS или HH:MM:SS."""
@@ -57,6 +129,7 @@ def _run_ytdlp_dump_json(
     target_query: str,
     flat_playlist: bool = True,
     limit: Optional[int] = None,
+    no_playlist: bool = False,
 ) -> tuple[list[dict], int]:
     """Запускает yt-dlp --dump-json и возвращает (список JSON-объектов, число пропущенных из-за ошибок)."""
     cmd = [
@@ -65,7 +138,9 @@ def _run_ytdlp_dump_json(
         "--no-warnings",
         "--ignore-errors",
     ]
-    if flat_playlist:
+    if no_playlist:
+        cmd.append("--no-playlist")
+    elif flat_playlist:
         cmd.append("--flat-playlist")
     if limit is not None and limit > 0:
         cmd.extend(["--playlist-items", f"1:{limit}"])
@@ -138,21 +213,32 @@ def _map_entry_to_track_item(
         isSelected=is_selected,
     )
 
-def resolve_ytdlp_url(url: str, limit: Optional[int] = None) -> YtDlpResolveResponse:
-    """Разбирает прямую ссылку на трек, видео или плейлист/альбом и возвращает метаданные."""
+def resolve_ytdlp_url(
+    url: str,
+    mode: YtDlpUrlResolveMode | str = YtDlpUrlResolveMode.AUTO,
+    limit: Optional[int] = None,
+) -> YtDlpResolveResponse:
+    """Разбирает прямую ссылку на трек, видео, плейлист или джем и возвращает метаданные."""
     clean_url = url.strip()
     if not clean_url:
         raise ValueError("Укажите ссылку на видео, трек или плейлист.")
 
-    use_flat = "soundcloud.com" not in clean_url.lower()
+    mode_enum = YtDlpUrlResolveMode(mode)
+    target_url, use_flat, no_playlist, mode_limit = _prepare_target_url_and_flags(clean_url, mode_enum)
+    effective_limit = limit if limit is not None else mode_limit
 
-    entries, skipped_count = _run_ytdlp_dump_json(clean_url, flat_playlist=use_flat, limit=limit)
+    entries, skipped_count = _run_ytdlp_dump_json(
+        target_url,
+        flat_playlist=use_flat,
+        limit=effective_limit,
+        no_playlist=no_playlist,
+    )
     if not entries:
         raise ValueError("По указанной ссылке не найдено доступных треков или видео.")
 
     items: list[YtDlpTrackItem] = []
     for entry in entries:
-        item = _map_entry_to_track_item(entry, is_selected=True, fallback_url=clean_url)
+        item = _map_entry_to_track_item(entry, is_selected=True, fallback_url=target_url)
         if item is not None:
             items.append(item)
         else:
@@ -162,10 +248,11 @@ def resolve_ytdlp_url(url: str, limit: Optional[int] = None) -> YtDlpResolveResp
         raise ValueError("По указанной ссылке не найдено доступных треков или видео.")
 
     playlist_title: Optional[str] = None
-    first_playlist = entries[0].get("playlist_title") or entries[0].get("playlist")
-    if isinstance(first_playlist, str) and first_playlist.strip():
-        if len(items) > 1 or first_playlist.strip() != items[0].title:
-            playlist_title = first_playlist.strip()
+    if mode_enum != YtDlpUrlResolveMode.SINGLE:
+        first_playlist = entries[0].get("playlist_title") or entries[0].get("playlist")
+        if isinstance(first_playlist, str) and first_playlist.strip():
+            if len(items) > 1 or first_playlist.strip() != items[0].title:
+                playlist_title = first_playlist.strip()
 
     return YtDlpResolveResponse(
         playlist_title=playlist_title,
