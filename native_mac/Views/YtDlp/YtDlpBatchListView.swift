@@ -108,7 +108,7 @@ struct YtDlpBatchListView: View {
                             .frame(width: 130)
                         }
 
-                        YtDlpPreferAudioToggle(isOn: $viewModel.preferCleanAudio)
+                        YtDlpPreferAudioToggleView(isOn: $viewModel.preferCleanAudio)
 
                         Button(action: {
                             viewModel.searchBatch()
@@ -120,19 +120,13 @@ struct YtDlpBatchListView: View {
                     }
 
                     // Строка 2 и 3: Общая таблица треков и настройки скачивания
-                    YtDlpTrackSelectionSection(
-                        runner: viewModel.runner,
-                        items: $viewModel.searchResults,
-                        saveDir: $saveDir,
-                        downloadFormat: $viewModel.downloadFormat,
-                        trackNamingPattern: $viewModel.trackNamingPattern,
-                        createSubfolder: $viewModel.createSubfolder,
-                        subfolderName: $viewModel.subfolderName,
-                        emptyPlaceholderText: "Введите список треков вручную или загрузите .txt файл, затем нажмите «Найти»",
-                        isSubfolderControlsDisabled: false,
-                        onDownload: { request in
-                            viewModel.downloadTracks(request: request)
-                        }
+                    YtDlpTrackSelectionSectionView(
+                        viewModel: viewModel,
+                        emptyPlaceholderText: "Введите список треков вручную или загрузите .txt файл, затем нажмите «Найти»"
+                    )
+                    Divider()
+                    YtDlpDownloadOptionsBarView(
+                        viewModel: viewModel
                     )
                 }
                 .padding(4)
@@ -140,13 +134,9 @@ struct YtDlpBatchListView: View {
             .frame(maxHeight: .infinity)
 
             // Нижняя панель кнопок
-            YtDlpBottomActionBar(
-                runner: viewModel.runner,
-                selectedItems: viewModel.selectedItems,
-                downloadFormat: viewModel.downloadFormat,
-                onStartDownload: {
-                    viewModel.downloadSelected(saveDir: saveDir)
-                }
+            YtDlpBottomActionBarView(
+                viewModel: viewModel,
+                saveDir: $saveDir
             )
         }
     }
