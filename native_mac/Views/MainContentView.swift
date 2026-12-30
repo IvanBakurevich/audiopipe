@@ -3,11 +3,37 @@ import SwiftUI
 
 /// --- ГЛАВНОЕ ОКНО С ВКЛАДКАМИ ---
 struct MainContentView: View {
-    @StateObject private var runner = BridgeRunner()
-    @StateObject private var ytdlpUrlVM = YtDlpUrlViewModel()
+    // Изолированные ViewModel (со своими BridgeRunner) для 1-й вкладки
+    @StateObject private var ytdlpUrlViewModel = YtDlpUrlViewModel()
+    @StateObject private var ytdlpTitleViewModel = YtDlpTitleSearchViewModel()
+    @StateObject private var ytdlpBatchViewModel = YtDlpBatchListViewModel()
+    @State private var ytdlpTabMode: AppConfig.YtDlpTabMode = .byUrl
     @State private var ytdlpSaveDir: String = AppConfig.defaultContentDir
+
+    // Изолированные раннеры для остальных 3 вкладок
+    @StateObject private var yellowWaveRunner = BridgeRunner()
+    @StateObject private var converterRunner = BridgeRunner()
+    @StateObject private var enumeratorRunner = BridgeRunner()
+
     @State private var selectedTab: AppConfig.AppTab = .ytDlp
     @State private var topPaneHeight: CGFloat = 310
+
+    private var activeRunner: BridgeRunner {
+        switch selectedTab {
+        case .ytDlp:
+            switch ytdlpTabMode {
+            case .byUrl: return ytdlpUrlViewModel.runner
+            case .byTitle: return ytdlpTitleViewModel.runner
+            case .byBatch: return ytdlpBatchViewModel.runner
+            }
+        case .yellowWave:
+            return yellowWaveRunner
+        case .converter:
+            return converterRunner
+        case .enumerator:
+            return enumeratorRunner
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -76,16 +102,18 @@ struct MainContentView: View {
                         switch selectedTab {
                         case .ytDlp:
                             YtDlpDownloaderTabView(
-                                runner: runner,
-                                urlViewModel: ytdlpUrlVM,
+                                urlViewModel: ytdlpUrlViewModel,
+                                titleViewModel: ytdlpTitleViewModel,
+                                batchViewModel: ytdlpBatchViewModel,
+                                tabMode: $ytdlpTabMode,
                                 saveDir: $ytdlpSaveDir
                             )
                         case .yellowWave:
-                            YellowWaveDownloaderTabView(runner: runner)
-                        case .convert:
-                            ConverterTabView(runner: runner)
-                        case .rename:
-                            EnumeratorTabView(runner: runner)
+                            YellowWaveDownloaderTabView(runner: yellowWaveRunner)
+                        case .converter:
+                            ConverterTabView(runner: converterRunner)
+                        case .enumerator:
+                            EnumeratorTabView(runner: enumeratorRunner)
                         }
                     }
                     .padding(.bottom, 8)
@@ -116,8 +144,8 @@ struct MainContentView: View {
                             }
                     )
 
-                    // Нижняя часть: журнал выполнения
-                    LogConsoleSectionView(runner: runner)
+                    // Нижняя часть: журнал выполнения активной вкладки
+                    LogConsoleSectionView(runner: activeRunner)
                 }
             }
         }

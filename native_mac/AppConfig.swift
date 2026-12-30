@@ -14,8 +14,8 @@ enum AppConfig {
     enum AppTab: String, CaseIterable, Identifiable {
         case ytDlp = "Загрузка Youtube/SoundCloud"
         case yellowWave = "Загрузка YellowWave"
-        case convert = "Конвертация медиа"
-        case rename = "Нумерация медиа"
+        case converter = "Конвертация медиа"
+        case enumerator = "Нумерация медиа"
 
         var id: String { rawValue }
 
@@ -23,8 +23,8 @@ enum AppConfig {
             switch self {
             case .ytDlp: return "arrow.down.circle"
             case .yellowWave: return "music.note.list"
-            case .convert: return "arrow.triangle.2.circlepath"
-            case .rename: return "list.number"
+            case .converter: return "arrow.triangle.2.circlepath"
+            case .enumerator: return "list.number"
             }
         }
     }

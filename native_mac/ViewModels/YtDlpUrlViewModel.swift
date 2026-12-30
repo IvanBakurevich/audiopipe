@@ -3,10 +3,9 @@ import SwiftUI
 
 /// --- VIEWMODEL ПОДВКЛАДКИ 1: ЗАГРУЗКА ПО ССЫЛКЕ (URL) ---
 @MainActor
-final class YtDlpUrlViewModel: ObservableObject {
+final class YtDlpUrlViewModel: BaseYtDlpViewModel {
     @Published var url: String = "" {
         didSet {
-            // Пересчитываем доступные режимы только если сама строка URL реально изменилась
             if oldValue != url {
                 let analysis = YtDlpUrlAnalyzer.analyze(trimmedUrl)
                 resolveMode = analysis.defaultMode
@@ -15,13 +14,12 @@ final class YtDlpUrlViewModel: ObservableObject {
     }
 
     @Published var resolveMode: YtDlpUrlResolveMode = .single
-    @Published var resolvedItems: [YtDlpTrackItem] = []
     @Published var resolvedPlaylistTitle: String? = nil
 
-    @Published var downloadFormat: AppConfig.YtDlpDownloadFormat = .mp3Best
-    @Published var trackNamingPattern: AppConfig.YtDlpTrackNamingPattern = .title
-    @Published var createSubfolder: Bool = false
-    @Published var subfolderName: String = ""
+    var resolvedItems: [YtDlpTrackItem] {
+        get { items }
+        set { items = newValue }
+    }
 
     var trimmedUrl: String {
         url.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -31,16 +29,12 @@ final class YtDlpUrlViewModel: ObservableObject {
         YtDlpUrlAnalyzer.analyze(trimmedUrl)
     }
 
-    var selectedItems: [YtDlpTrackItem] {
-        resolvedItems.filter { $0.isSelected }
-    }
-
-    func resolveUrl(runner: BridgeRunner) {
+    func resolveUrl() {
         let targetUrl = trimmedUrl
         let mode = resolveMode
         guard urlAnalysis.isValid else { return }
 
-        resolvedItems = []
+        items = []
         resolvedPlaylistTitle = nil
 
         let args = [
@@ -56,7 +50,7 @@ final class YtDlpUrlViewModel: ObservableObject {
         ) { [weak self] response in
             guard let self else { return }
             self.resolvedPlaylistTitle = response.playlistTitle
-            self.resolvedItems = response.items
+            self.items = response.items
 
             let skippedNote = response.skippedCount > 0
                 ? " (⚠️ пропущено недоступных: \(response.skippedCount))"
@@ -65,31 +59,11 @@ final class YtDlpUrlViewModel: ObservableObject {
             if let title = response.playlistTitle, !title.isEmpty {
                 self.createSubfolder = true
                 self.subfolderName = title
-                runner.logs += "✅ Плейлист «\(title)»: найдено треков — \(response.items.count)\(skippedNote)\n"
+                self.runner.logs += "✅ Плейлист «\(title)»: найдено треков — \(response.items.count)\(skippedNote)\n"
             } else {
                 let trackTitle = response.items.first?.title ?? "Трек"
-                runner.logs += "✅ Найдено: \(trackTitle)\(skippedNote)\n"
+                self.runner.logs += "✅ Найдено: \(trackTitle)\(skippedNote)\n"
             }
         }
-    }
-
-    func downloadSelected(runner: BridgeRunner, saveDir: String) {
-        let request = YtDlpDownloadRequest(
-            items: selectedItems,
-            outputDir: saveDir,
-            format: downloadFormat,
-            namingPattern: trackNamingPattern,
-            createSubfolder: createSubfolder,
-            subfolderName: subfolderName
-        )
-        downloadTracks(request: request, runner: runner)
-    }
-
-    func downloadTracks(request: YtDlpDownloadRequest, runner: BridgeRunner) {
-        guard let args = request.toCliArguments() else {
-            runner.logs = "❌ Не удалось сформировать список ссылок для загрузки.\n"
-            return
-        }
-        runner.execute(args: args)
     }
 }

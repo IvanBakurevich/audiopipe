@@ -2,7 +2,6 @@ import SwiftUI
 
 /// --- РЕЖИМ 1: ЗАГРУЗКА YT-DLP ПО ССЫЛКЕ (URL) ---
 struct YtDlpUrlDownloadView: View {
-    @ObservedObject var runner: BridgeRunner
     @ObservedObject var viewModel: YtDlpUrlViewModel
     @Binding var saveDir: String
 
@@ -77,7 +76,7 @@ struct YtDlpUrlDownloadView: View {
                                         .stroke(viewModel.urlAnalysis.isInvalidInput ? Color.red.opacity(0.8) : Color.clear, lineWidth: 1)
                                 )
                                 .onSubmit {
-                                    viewModel.resolveUrl(runner: runner)
+                                    viewModel.resolveUrl()
                                 }
                         }
 
@@ -97,17 +96,17 @@ struct YtDlpUrlDownloadView: View {
                         }
 
                         Button(action: {
-                            viewModel.resolveUrl(runner: runner)
+                            viewModel.resolveUrl()
                         }) {
                             Label("Найти", systemImage: "magnifyingglass")
                         }
                         .buttonStyle(.bordered)
-                        .disabled(runner.isRunning || !viewModel.urlAnalysis.isValid)
+                        .disabled(viewModel.runner.isRunning || !viewModel.urlAnalysis.isValid)
                     }
 
                     // Строка 2 и 3: Общая таблица треков и настройки скачивания
                     YtDlpTrackSelectionSection(
-                        runner: runner,
+                        runner: viewModel.runner,
                         items: $viewModel.resolvedItems,
                         saveDir: $saveDir,
                         downloadFormat: $viewModel.downloadFormat,
@@ -117,7 +116,7 @@ struct YtDlpUrlDownloadView: View {
                         emptyPlaceholderText: "Вставьте ссылку на трек или плейлист и нажмите «Найти», чтобы загрузить список дорожек",
                         isSubfolderControlsDisabled: false,
                         onDownload: { request in
-                            viewModel.downloadTracks(request: request, runner: runner)
+                            viewModel.downloadTracks(request: request)
                         }
                     )
                 }
@@ -127,11 +126,11 @@ struct YtDlpUrlDownloadView: View {
 
             // Нижняя панель кнопок
             YtDlpBottomActionBar(
-                runner: runner,
+                runner: viewModel.runner,
                 selectedItems: viewModel.selectedItems,
                 downloadFormat: viewModel.downloadFormat,
                 onStartDownload: {
-                    viewModel.downloadSelected(runner: runner, saveDir: saveDir)
+                    viewModel.downloadSelected(saveDir: saveDir)
                 }
             )
         }

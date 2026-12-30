@@ -1,11 +1,12 @@
 import SwiftUI
 
+/// --- ВКЛАДКА 1: КОНТЕЙНЕР ЗАГРУЗКИ YT-DLP (YOUTUBE / SOUNDCLOUD) ---
 struct YtDlpDownloaderTabView: View {
-    @ObservedObject var runner: BridgeRunner
     @ObservedObject var urlViewModel: YtDlpUrlViewModel
+    @ObservedObject var titleViewModel: YtDlpTitleSearchViewModel
+    @ObservedObject var batchViewModel: YtDlpBatchListViewModel
+    @Binding var tabMode: AppConfig.YtDlpTabMode
     @Binding var saveDir: String
-
-    @State private var tabMode: AppConfig.YtDlpTabMode = .byUrl
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -38,18 +39,17 @@ struct YtDlpDownloaderTabView: View {
             switch tabMode {
             case .byUrl:
                 YtDlpUrlDownloadView(
-                    runner: runner,
                     viewModel: urlViewModel,
                     saveDir: $saveDir
                 )
             case .byTitle:
                 YtDlpTitleSearchView(
-                    runner: runner,
+                    viewModel: titleViewModel,
                     saveDir: $saveDir
                 )
             case .byBatch:
                 YtDlpBatchListView(
-                    runner: runner,
+                    viewModel: batchViewModel,
                     saveDir: $saveDir
                 )
             }
