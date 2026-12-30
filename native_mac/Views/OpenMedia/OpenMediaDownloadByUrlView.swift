@@ -103,7 +103,7 @@ struct OpenMediaDownloadByUrlView: View {
                         .buttonStyle(.bordered)
                         .disabled(viewModel.runner.isRunning || !viewModel.urlAnalysis.isValid)
                     }
-
+                    Divider()
                     // Строка 2 и 3: Общая таблица треков и настройки скачивания
                     OpenMediaTrackSelectionSectionView(
                         viewModel: viewModel,

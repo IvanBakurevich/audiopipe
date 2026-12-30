@@ -45,7 +45,7 @@ struct OpenMediaDownloadByTitleView: View {
                         .buttonStyle(.bordered)
                         .disabled(viewModel.runner.isRunning || viewModel.searchQuery.trimmingCharacters(in: .whitespaces).isEmpty)
                     }
-
+                    Divider()
                     // Строка 2 и 3: Общая таблица треков и настройки скачивания
                     OpenMediaTrackSelectionSectionView(
                         viewModel: viewModel,
