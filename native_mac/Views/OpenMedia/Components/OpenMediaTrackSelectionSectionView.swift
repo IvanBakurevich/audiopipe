@@ -13,21 +13,6 @@ struct OpenMediaTrackSelectionSectionView: View {
         !viewModel.items.isEmpty && viewModel.selectedItems.count == viewModel.items.count
     }
 
-    private func selectionBinding(for item: OpenMediaTrackItem) -> Binding<Bool> {
-        Binding(
-            get: {
-                viewModel.items.first(where: { $0.id == item.id })?.isSelected ?? false
-            },
-            set: { newValue in
-                if let index = viewModel.items.firstIndex(where: { $0.id == item.id }) {
-                    withAnimation(.easeInOut(duration: 0.12)) {
-                        viewModel.items[index].isSelected = newValue
-                    }
-                }
-            }
-        )
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if viewModel.items.isEmpty {
@@ -37,7 +22,7 @@ struct OpenMediaTrackSelectionSectionView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 VStack(spacing: 6) {
-                    // Мини-тулбар таблицы с явно кликабельными кнопками
+                    // Мини-тулбар таблицы с суммарной длительностью выбранных треков
                     HStack(spacing: 8) {
                         ToolbarPillButton(
                             title: areAllSelected ? "Снять выделение" : "Выбрать все",
@@ -54,9 +39,15 @@ struct OpenMediaTrackSelectionSectionView: View {
 
                         Spacer()
 
-                        Text("Найдено: \(viewModel.items.count) • Выбрано: \(viewModel.selectedItems.count)")
-                            .font(.caption2)
-                            .foregroundColor(.secondary)
+                        HStack(spacing: 4) {
+                            Text("Найдено: \(viewModel.items.count) • Выбрано: \(viewModel.selectedItems.count)")
+                            if let durationText = viewModel.formattedSelectedDuration {
+                                Text("(\(durationText))")
+                                    .foregroundColor(.primary.opacity(0.8))
+                            }
+                        }
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
 
                         ToolbarPillButton(
                             title: "Очистить список",
@@ -72,44 +63,14 @@ struct OpenMediaTrackSelectionSectionView: View {
                     ScrollView {
                         LazyVStack(spacing: 3) {
                             ForEach(viewModel.items) { item in
-                                HStack(spacing: 8) {
-                                    // Ручка перетаскивания
-                                    Image(systemName: "line.3.horizontal")
-                                        .font(.caption2)
-                                        .foregroundColor(.secondary.opacity(0.6))
-
-                                    Toggle("", isOn: selectionBinding(for: item))
-                                        .toggleStyle(.checkbox)
-                                        .labelsHidden()
-
-                                    // Интерактивный бейдж фиксированной ширины (текст справа не дёргается)
-                                    SourceLinkBadgeView(source: item.source) {
-                                        openInBrowser(item.url)
-                                    }
-
-                                    Text(item.title)
-                                        .font(.caption)
-                                        .foregroundColor(item.isSelected ? .primary : .secondary)
-                                        .lineLimit(1)
-
-                                    Spacer()
-
-                                    Text(item.channel)
-                                        .font(.caption2)
-                                        .foregroundColor(.secondary)
-                                        .lineLimit(1)
-                                        .frame(maxWidth: 150, alignment: .trailing)
-
-                                    Text(item.duration)
-                                        .font(.caption2.monospacedDigit())
-                                        .foregroundColor(.secondary)
-                                        .frame(width: 44, alignment: .trailing)
-                                }
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 3)
-                                .background(Color(NSColor.controlBackgroundColor))
-                                .cornerRadius(5)
-                                .opacity(draggedItem?.id == item.id ? 0.5 : (item.isSelected ? 1.0 : 0.48))
+                                OpenMediaTrackRowView(
+                                    item: item,
+                                    isDragged: draggedItem?.id == item.id,
+                                    onToggleSelection: { toggleSelection(for: item) },
+                                    onOpenInBrowser: { openInBrowser(item.url) },
+                                    onMoveToTop: { moveToTop(item) },
+                                    onRemove: { removeItem(item) }
+                                )
                                 .onDrag {
                                     draggedItem = item
                                     return NSItemProvider(object: item.id as NSString)
@@ -122,23 +83,19 @@ struct OpenMediaTrackSelectionSectionView: View {
                                         draggedItem: $draggedItem
                                     )
                                 )
-                                .contextMenu {
-                                    Button("Открыть в браузере") {
-                                        openInBrowser(item.url)
-                                    }
-                                    Button("Переместить в начало") {
-                                        moveToTop(item)
-                                    }
-                                    Divider()
-                                    Button("Удалить из списка", role: .destructive) {
-                                        removeItem(item)
-                                    }
-                                }
                             }
                         }
                     }
                     .frame(maxHeight: .infinity)
                 }
+            }
+        }
+    }
+
+    private func toggleSelection(for item: OpenMediaTrackItem) {
+        if let index = viewModel.items.firstIndex(where: { $0.id == item.id }) {
+            withAnimation(.easeInOut(duration: 0.12)) {
+                viewModel.items[index].isSelected.toggle()
             }
         }
     }
@@ -160,51 +117,6 @@ struct OpenMediaTrackSelectionSectionView: View {
         withAnimation(.easeInOut(duration: 0.2)) {
             let moved = viewModel.items.remove(at: idx)
             viewModel.items.insert(moved, at: 0)
-        }
-    }
-}
-
-/// Интерактивный бейдж площадки (YT / SC) фиксированной ширины без смещения соседнего текста
-private struct SourceLinkBadgeView: View {
-    let source: String
-    let action: () -> Void
-
-    @State private var isHovered: Bool = false
-
-    private var baseColor: Color {
-        source == "YT" ? .red : .orange
-    }
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 2) {
-                Text(source)
-                    .font(.caption2.bold())
-                if isHovered {
-                    Image(systemName: "arrow.up.right")
-                        .font(.system(size: 8, weight: .bold))
-                }
-            }
-            .frame(width: 36, height: 18)
-            .background(
-                RoundedRectangle(cornerRadius: 4)
-                    .fill(baseColor.opacity(isHovered ? 0.36 : 0.20))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 4)
-                    .stroke(baseColor.opacity(isHovered ? 0.75 : 0.0), lineWidth: 1)
-            )
-            .scaleEffect(isHovered ? 1.05 : 1.0)
-        }
-        .buttonStyle(.plain)
-        .animation(.easeOut(duration: 0.12), value: isHovered)
-        .onHover { hovering in
-            isHovered = hovering
-            if hovering {
-                NSCursor.pointingHand.push()
-            } else {
-                NSCursor.pop()
-            }
         }
     }
 }
@@ -256,6 +168,7 @@ private struct TrackReorderDropDelegate: DropDelegate {
     let targetItem: OpenMediaTrackItem
     @Binding var items: [OpenMediaTrackItem]
     @Binding var draggedItem: OpenMediaTrackItem?
+
     func dropEntered(info _: DropInfo) {
         guard let dragged = draggedItem,
               dragged.id != targetItem.id,
@@ -264,6 +177,7 @@ private struct TrackReorderDropDelegate: DropDelegate {
         else {
             return
         }
+
         withAnimation(.easeInOut(duration: 0.15)) {
             items.move(
                 fromOffsets: IndexSet(integer: fromIndex),

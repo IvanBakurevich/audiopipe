@@ -35,6 +35,11 @@ class BaseOpenMediaDownloadViewModel: ObservableObject {
         items.filter { $0.isSelected }
     }
 
+    /// Форматированная суммарная длительность выбранных треков (например, "35:56" или "1 ч 14 мин")
+    var formattedSelectedDuration: String? {
+        DurationFormatter.sumFormatted(selectedItems.map(\.duration))
+    }
+
     func downloadSelected(saveDir: String) {
         let request = OpenMediaDownloadRequest(
             items: selectedItems,
