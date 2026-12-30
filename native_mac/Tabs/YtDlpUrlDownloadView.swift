@@ -3,31 +3,10 @@ import SwiftUI
 /// --- РЕЖИМ 1: ЗАГРУЗКА YT-DLP ПО ССЫЛКЕ (URL) ---
 struct YtDlpUrlDownloadView: View {
     @ObservedObject var runner: BridgeRunner
-    @Binding var url: String
+    @ObservedObject var viewModel: YtDlpUrlViewModel
     @Binding var saveDir: String
 
-    @State private var resolveMode: YtDlpUrlResolveMode = .single
-    @State private var resolvedItems: [YtDlpTrackItem] = []
-    @State private var resolvedPlaylistTitle: String? = nil
-
-    @State private var downloadFormat: AppConfig.YtDlpDownloadFormat = .mp3Best
-    @State private var trackNamingPattern: AppConfig.YtDlpTrackNamingPattern = .title
-    @State private var createSubfolder: Bool = false
-    @State private var subfolderName: String = ""
-
     @State private var showUrlExamplesPopover: Bool = false
-
-    private var trimmedUrl: String {
-        url.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private var urlAnalysis: YtDlpUrlAnalysis {
-        YtDlpUrlAnalyzer.analyze(trimmedUrl)
-    }
-
-    private var selectedItems: [YtDlpTrackItem] {
-        resolvedItems.filter { $0.isSelected }
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -84,27 +63,21 @@ struct YtDlpUrlDownloadView: View {
 
                                 Spacer()
 
-                                if urlAnalysis.isInvalidInput {
+                                if viewModel.urlAnalysis.isInvalidInput {
                                     Text("⚠️ Укажите корректную ссылку на YouTube или SoundCloud")
                                         .font(.caption2)
                                         .foregroundColor(.red)
                                 }
                             }
 
-                            TextField("https://youtube.com... или https://soundcloud.com...", text: $url)
+                            TextField("https://youtube.com... или https://soundcloud.com...", text: $viewModel.url)
                                 .textFieldStyle(.roundedBorder)
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 6)
-                                        .stroke(urlAnalysis.isInvalidInput ? Color.red.opacity(0.8) : Color.clear, lineWidth: 1)
+                                        .stroke(viewModel.urlAnalysis.isInvalidInput ? Color.red.opacity(0.8) : Color.clear, lineWidth: 1)
                                 )
-                                .onChange(of: url) { _, newValue in
-                                    let analysis = YtDlpUrlAnalyzer.analyze(newValue)
-                                    resolveMode = analysis.defaultMode
-                                }
                                 .onSubmit {
-                                    if urlAnalysis.isValid {
-                                        resolveUrl(targetUrl: trimmedUrl, mode: resolveMode)
-                                    }
+                                    viewModel.resolveUrl(runner: runner)
                                 }
                         }
 
@@ -112,37 +85,40 @@ struct YtDlpUrlDownloadView: View {
                             Text("Режим")
                                 .font(.caption.bold())
                                 .foregroundColor(.secondary)
-                            Picker("", selection: $resolveMode) {
-                                ForEach(urlAnalysis.availableModes) { mode in
+                            Picker("", selection: $viewModel.resolveMode) {
+                                ForEach(viewModel.urlAnalysis.availableModes) { mode in
                                     Text(mode.label).tag(mode)
                                 }
                             }
+                            .id(viewModel.urlAnalysis.availableModes.map(\.rawValue).joined())
                             .labelsHidden()
                             .frame(width: 175)
-                            .disabled(!urlAnalysis.isValid || urlAnalysis.availableModes.count <= 1)
+                            .disabled(!viewModel.urlAnalysis.isValid || viewModel.urlAnalysis.availableModes.count <= 1)
                         }
 
                         Button(action: {
-                            resolveUrl(targetUrl: trimmedUrl, mode: resolveMode)
+                            viewModel.resolveUrl(runner: runner)
                         }) {
                             Label("Найти", systemImage: "magnifyingglass")
                         }
                         .buttonStyle(.bordered)
-                        .disabled(runner.isRunning || !urlAnalysis.isValid)
+                        .disabled(runner.isRunning || !viewModel.urlAnalysis.isValid)
                     }
 
                     // Строка 2 и 3: Общая таблица треков и настройки скачивания
                     YtDlpTrackSelectionSection(
                         runner: runner,
-                        items: $resolvedItems,
+                        items: $viewModel.resolvedItems,
                         saveDir: $saveDir,
-                        downloadFormat: $downloadFormat,
-                        trackNamingPattern: $trackNamingPattern,
-                        createSubfolder: $createSubfolder,
-                        subfolderName: $subfolderName,
+                        downloadFormat: $viewModel.downloadFormat,
+                        trackNamingPattern: $viewModel.trackNamingPattern,
+                        createSubfolder: $viewModel.createSubfolder,
+                        subfolderName: $viewModel.subfolderName,
                         emptyPlaceholderText: "Вставьте ссылку на трек или плейлист и нажмите «Найти», чтобы загрузить список дорожек",
                         isSubfolderControlsDisabled: false,
-                        onDownload: downloadTracks
+                        onDownload: { request in
+                            viewModel.downloadTracks(request: request, runner: runner)
+                        }
                     )
                 }
                 .padding(4)
@@ -152,61 +128,12 @@ struct YtDlpUrlDownloadView: View {
             // Нижняя панель кнопок
             YtDlpBottomActionBar(
                 runner: runner,
-                selectedItems: selectedItems,
-                downloadFormat: downloadFormat,
+                selectedItems: viewModel.selectedItems,
+                downloadFormat: viewModel.downloadFormat,
                 onStartDownload: {
-                    let request = YtDlpDownloadRequest(
-                        items: selectedItems,
-                        outputDir: saveDir,
-                        format: downloadFormat,
-                        namingPattern: trackNamingPattern,
-                        createSubfolder: createSubfolder,
-                        subfolderName: subfolderName
-                    )
-                    downloadTracks(request: request)
+                    viewModel.downloadSelected(runner: runner, saveDir: saveDir)
                 }
             )
         }
-    }
-
-    private func resolveUrl(targetUrl: String, mode: YtDlpUrlResolveMode) {
-        resolvedItems = []
-        resolvedPlaylistTitle = nil
-
-        let args = [
-            "ytdlp-resolve",
-            "--url", targetUrl,
-            "--mode", mode.rawValue,
-        ]
-
-        runner.fetchJson(
-            args: args,
-            statusMessage: "⏳ Получение информации по ссылке (\(mode.label))...",
-            as: YtDlpResolveResponse.self
-        ) { response in
-            resolvedPlaylistTitle = response.playlistTitle
-            resolvedItems = response.items
-
-            let skippedNote = response.skippedCount > 0
-                ? " (⚠️ пропущено недоступных: \(response.skippedCount))"
-                : ""
-
-            if let title = response.playlistTitle, !title.isEmpty {
-                createSubfolder = true
-                subfolderName = title
-                runner.logs += "✅ Плейлист «\(title)»: найдено треков — \(response.items.count)\(skippedNote)\n"
-            } else {
-                let trackTitle = response.items.first?.title ?? "Трек"
-                runner.logs += "✅ Найдено: \(trackTitle)\(skippedNote)\n"
-            }
-        }
-    }
-
-    private func downloadTracks(request: YtDlpDownloadRequest) {
-        guard let args = request.toCliArguments() else {
-            runner.logs = "❌ Не удалось сформировать список ссылок для загрузки.\n"
-            return
-        }
-        runner.execute(args: args)
     }
 }

@@ -38,6 +38,8 @@ struct AudioPipeApp: App {
 /// --- ГЛАВНОЕ ОКНО С ВКЛАДКАМИ ---
 struct MainContentView: View {
     @StateObject private var runner = BridgeRunner()
+    @StateObject private var ytdlpUrlVM = YtDlpUrlViewModel()
+    @State private var ytdlpSaveDir: String = AppConfig.defaultContentDir
     @State private var selectedTab: AppTab = .ytDlp
     @State private var topPaneHeight: CGFloat = 310
 
@@ -107,7 +109,11 @@ struct MainContentView: View {
                     Group {
                         switch selectedTab {
                         case .ytDlp:
-                            YtDlpDownloaderTabView(runner: runner)
+                            YtDlpDownloaderTabView(
+                                runner: runner,
+                                urlViewModel: ytdlpUrlVM,
+                                saveDir: $ytdlpSaveDir
+                            )
                         case .yellowWave:
                             YellowWaveDownloaderTabView(runner: runner)
                         case .convert:
