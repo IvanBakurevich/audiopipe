@@ -187,7 +187,7 @@ struct YtDlpBatchListView: View {
     }
 
     private func importFromTxtFile() {
-        runner.pickPath(chooseDirectory: false, initialPath: saveDir, allowedTypes: [.plainText]) { filePath in
+        SystemFilePicker.pick(chooseDirectory: false, initialPath: saveDir, allowedTypes: [.plainText]) { filePath in
             guard let content = try? String(contentsOfFile: filePath, encoding: .utf8) else {
                 runner.logs = "❌ Не удалось прочитать текстовый файл: \(filePath)\n"
                 return

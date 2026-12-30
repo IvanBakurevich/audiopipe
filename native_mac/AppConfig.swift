@@ -11,6 +11,24 @@ enum AppConfig {
         return url.path
     }
 
+    enum AppTab: String, CaseIterable, Identifiable {
+        case ytDlp = "Загрузка Youtube/SoundCloud"
+        case yellowWave = "Загрузка YellowWave"
+        case convert = "Конвертация медиа"
+        case rename = "Нумерация медиа"
+
+        var id: String { rawValue }
+
+        var icon: String {
+            switch self {
+            case .ytDlp: return "arrow.down.circle"
+            case .yellowWave: return "music.note.list"
+            case .convert: return "arrow.triangle.2.circlepath"
+            case .rename: return "list.number"
+            }
+        }
+    }
+
     enum TargetAudioFormat: String, CaseIterable, Identifiable {
         case mp3
         case m4a

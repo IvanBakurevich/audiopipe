@@ -29,7 +29,7 @@ struct YtDlpDownloaderTabView: View {
                         .textFieldStyle(.roundedBorder)
                         .frame(maxWidth: .infinity)
                     Button("📁 Выбрать") {
-                        runner.pickPath(chooseDirectory: true, initialPath: saveDir) { saveDir = $0 }
+                        SystemFilePicker.pick(chooseDirectory: true, initialPath: saveDir) { saveDir = $0 }
                     }
                     .fixedSize()
                 }

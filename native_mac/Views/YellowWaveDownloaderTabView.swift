@@ -148,7 +148,7 @@ struct YellowWaveDownloaderTabView: View {
                             TextField("Путь сохранения...", text: $saveDir)
                                 .textFieldStyle(.roundedBorder)
                             Button("📁 Выбрать папку") {
-                                runner.pickPath(chooseDirectory: true, initialPath: saveDir) { saveDir = $0 }
+                                SystemFilePicker.pick(chooseDirectory: true, initialPath: saveDir) { saveDir = $0 }
                             }
                         }
                     }
