@@ -4,27 +4,27 @@ import SwiftUI
 /// --- ГЛАВНОЕ ОКНО С ВКЛАДКАМИ ---
 struct MainContentView: View {
     // Изолированные ViewModel (со своими BridgeRunner) для 1-й вкладки
-    @StateObject private var ytdlpUrlViewModel = YtDlpUrlViewModel()
-    @StateObject private var ytdlpTitleViewModel = YtDlpTitleSearchViewModel()
-    @StateObject private var ytdlpBatchViewModel = YtDlpBatchListViewModel()
-    @State private var ytdlpTabMode: AppConfig.YtDlpTabMode = .byUrl
-    @State private var ytdlpSaveDir: String = AppConfig.defaultContentDir
+    @StateObject private var openMediaDownloadByUrlViewModel = OpenMediaDownloadByUrlViewModel()
+    @StateObject private var openMediaDownloadByTitleViewModel = OpenMediaDownloadByTitleViewModel()
+    @StateObject private var openMediaDownloadByTitleBatchViewModel = OpenMediaDownloadByTitleBatchViewModel()
+    @State private var openMediaTabMode: AppConfig.OpenMediaTabMode = .byUrl
+    @State private var openMediaSaveDir: String = AppConfig.defaultContentDir
 
     // Изолированные раннеры для остальных 3 вкладок
     @StateObject private var yellowWaveRunner = BridgeRunner()
     @StateObject private var converterRunner = BridgeRunner()
     @StateObject private var enumeratorRunner = BridgeRunner()
 
-    @State private var selectedTab: AppConfig.AppTab = .ytDlp
+    @State private var selectedTab: AppConfig.AppTab = .openMedia
     @State private var topPaneHeight: CGFloat = 310
 
     private var activeRunner: BridgeRunner {
         switch selectedTab {
-        case .ytDlp:
-            switch ytdlpTabMode {
-            case .byUrl: return ytdlpUrlViewModel.runner
-            case .byTitle: return ytdlpTitleViewModel.runner
-            case .byBatch: return ytdlpBatchViewModel.runner
+        case .openMedia:
+            switch openMediaTabMode {
+            case .byUrl: return openMediaDownloadByUrlViewModel.runner
+            case .byTitle: return openMediaDownloadByTitleViewModel.runner
+            case .byTitleBatch: return openMediaDownloadByTitleBatchViewModel.runner
             }
         case .yellowWave:
             return yellowWaveRunner
@@ -100,13 +100,13 @@ struct MainContentView: View {
                     // Верхняя часть: содержимое активной вкладки (высота фиксирована в State)
                     Group {
                         switch selectedTab {
-                        case .ytDlp:
-                            YtDlpDownloaderTabView(
-                                urlViewModel: ytdlpUrlViewModel,
-                                titleViewModel: ytdlpTitleViewModel,
-                                batchViewModel: ytdlpBatchViewModel,
-                                tabMode: $ytdlpTabMode,
-                                saveDir: $ytdlpSaveDir
+                        case .openMedia:
+                            OpenMediaDownloadTabView(
+                                urlViewModel: openMediaDownloadByUrlViewModel,
+                                titleViewModel: openMediaDownloadByTitleViewModel,
+                                batchViewModel: openMediaDownloadByTitleBatchViewModel,
+                                tabMode: $openMediaTabMode,
+                                saveDir: $openMediaSaveDir
                             )
                         case .yellowWave:
                             YellowWaveDownloaderTabView(runner: yellowWaveRunner)

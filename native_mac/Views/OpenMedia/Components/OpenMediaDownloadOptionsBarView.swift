@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// --- КОМПОНЕНТ: ПАНЕЛЬ НАСТРОЕК СОХРАНЕНИЯ (ФОРМАТ, ИМЯ, ПОДПАПКА) ---
-struct YtDlpDownloadOptionsBarView: View {
-    @ObservedObject var viewModel: BaseYtDlpViewModel
+struct OpenMediaDownloadOptionsBarView: View {
+    @ObservedObject var viewModel: BaseOpenMediaDownloadViewModel
 
     var body: some View {
         HStack(spacing: 12) {
@@ -12,7 +12,7 @@ struct YtDlpDownloadOptionsBarView: View {
                     .foregroundColor(.secondary)
                     .fixedSize()
                 Picker("", selection: $viewModel.downloadFormat) {
-                    ForEach(AppConfig.YtDlpDownloadFormat.allCases) { format in
+                    ForEach(AppConfig.OpenMediaDownloadFormat.allCases) { format in
                         Text(format.label).tag(format)
                     }
                 }
@@ -26,7 +26,7 @@ struct YtDlpDownloadOptionsBarView: View {
                     .foregroundColor(.secondary)
                     .fixedSize()
                 Picker("", selection: $viewModel.trackNamingPattern) {
-                    ForEach(AppConfig.YtDlpTrackNamingPattern.allCases) { pattern in
+                    ForEach(AppConfig.OpenMediaTrackNamingPattern.allCases) { pattern in
                         Text(pattern.label).tag(pattern)
                     }
                 }

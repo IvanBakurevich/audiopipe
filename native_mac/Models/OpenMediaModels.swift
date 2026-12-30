@@ -1,7 +1,7 @@
 import Foundation
 
 /// Элемент найденного трека или видео (строка таблицы выбора)
-struct YtDlpTrackItem: Identifiable, Codable, Hashable {
+struct OpenMediaTrackItem: Identifiable, Codable, Hashable {
     let id: String
     let source: String // "YT" или "SC"
     let title: String
@@ -45,9 +45,9 @@ struct YtDlpTrackItem: Identifiable, Codable, Hashable {
 }
 
 /// Ответ Python-бэкенда при разборе ссылки или поиске треков
-struct YtDlpResolveResponse: Codable {
+struct OpenMediaResolveResponse: Codable {
     let playlistTitle: String?
-    let items: [YtDlpTrackItem]
+    let items: [OpenMediaTrackItem]
     let skippedCount: Int
     let totalInputCount: Int
     let inputDuplicatesRemoved: Int
@@ -67,7 +67,7 @@ struct YtDlpResolveResponse: Codable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         playlistTitle = try container.decodeIfPresent(String.self, forKey: .playlistTitle)
-        items = try container.decode([YtDlpTrackItem].self, forKey: .items)
+        items = try container.decode([OpenMediaTrackItem].self, forKey: .items)
         skippedCount = try container.decodeIfPresent(Int.self, forKey: .skippedCount) ?? 0
         totalInputCount = try container.decodeIfPresent(Int.self, forKey: .totalInputCount) ?? 0
         inputDuplicatesRemoved = try container.decodeIfPresent(Int.self, forKey: .inputDuplicatesRemoved) ?? 0
@@ -77,11 +77,11 @@ struct YtDlpResolveResponse: Codable {
 }
 
 /// DTO запроса на скачивание выбранных треков
-struct YtDlpDownloadRequest {
-    let items: [YtDlpTrackItem]
+struct OpenMediaDownloadRequest {
+    let items: [OpenMediaTrackItem]
     let outputDir: String
-    let format: AppConfig.YtDlpDownloadFormat
-    let namingPattern: AppConfig.YtDlpTrackNamingPattern
+    let format: AppConfig.OpenMediaDownloadFormat
+    let namingPattern: AppConfig.OpenMediaTrackNamingPattern
     let createSubfolder: Bool
     let subfolderName: String
 

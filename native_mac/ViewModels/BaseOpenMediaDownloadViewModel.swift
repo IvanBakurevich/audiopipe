@@ -3,18 +3,18 @@ import SwiftUI
 
 /// --- БАЗОВАЯ VIEWMODEL ДЛЯ ВСЕХ ПОДВКЛАДОК YT-DLP ---
 @MainActor
-class BaseYtDlpViewModel: ObservableObject {
+class BaseOpenMediaDownloadViewModel: ObservableObject {
     let runner = BridgeRunner()
 
-    @Published var items: [YtDlpTrackItem] = []
-    @Published var downloadFormat: AppConfig.YtDlpDownloadFormat
-    @Published var trackNamingPattern: AppConfig.YtDlpTrackNamingPattern
+    @Published var items: [OpenMediaTrackItem] = []
+    @Published var downloadFormat: AppConfig.OpenMediaDownloadFormat
+    @Published var trackNamingPattern: AppConfig.OpenMediaTrackNamingPattern
     @Published var createSubfolder: Bool
     @Published var subfolderName: String
 
     init(
-        downloadFormat: AppConfig.YtDlpDownloadFormat = .mp3Best,
-        trackNamingPattern: AppConfig.YtDlpTrackNamingPattern = .title,
+        downloadFormat: AppConfig.OpenMediaDownloadFormat = .mp3Best,
+        trackNamingPattern: AppConfig.OpenMediaTrackNamingPattern = .title,
         createSubfolder: Bool = false,
         subfolderName: String = ""
     ) {
@@ -24,12 +24,12 @@ class BaseYtDlpViewModel: ObservableObject {
         self.subfolderName = subfolderName
     }
 
-    var selectedItems: [YtDlpTrackItem] {
+    var selectedItems: [OpenMediaTrackItem] {
         items.filter { $0.isSelected }
     }
 
     func downloadSelected(saveDir: String) {
-        let request = YtDlpDownloadRequest(
+        let request = OpenMediaDownloadRequest(
             items: selectedItems,
             outputDir: saveDir,
             format: downloadFormat,
@@ -40,7 +40,7 @@ class BaseYtDlpViewModel: ObservableObject {
         downloadTracks(request: request)
     }
 
-    func downloadTracks(request: YtDlpDownloadRequest) {
+    func downloadTracks(request: OpenMediaDownloadRequest) {
         guard let args = request.toCliArguments() else {
             runner.logs = "❌ Не удалось сформировать список ссылок для загрузки.\n"
             return

@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// --- ВКЛАДКА 1: КОНТЕЙНЕР ЗАГРУЗКИ YT-DLP (YOUTUBE / SOUNDCLOUD) ---
-struct YtDlpDownloaderTabView: View {
-    @ObservedObject var urlViewModel: YtDlpUrlViewModel
-    @ObservedObject var titleViewModel: YtDlpTitleSearchViewModel
-    @ObservedObject var batchViewModel: YtDlpBatchListViewModel
-    @Binding var tabMode: AppConfig.YtDlpTabMode
+/// --- ВКЛАДКА 1: КОНТЕЙНЕР ЗАГРУЗКИ OPENMEDIA (YOUTUBE / SOUNDCLOUD) ---
+struct OpenMediaDownloadTabView: View {
+    @ObservedObject var urlViewModel: OpenMediaDownloadByUrlViewModel
+    @ObservedObject var titleViewModel: OpenMediaDownloadByTitleViewModel
+    @ObservedObject var batchViewModel: OpenMediaDownloadByTitleBatchViewModel
+    @Binding var tabMode: AppConfig.OpenMediaTabMode
     @Binding var saveDir: String
 
     var body: some View {
@@ -13,7 +13,7 @@ struct YtDlpDownloaderTabView: View {
             // Общая верхняя панель: переключатель режимов + директория сохранения на всю ширину
             HStack(spacing: 12) {
                 Picker("", selection: $tabMode) {
-                    ForEach(AppConfig.YtDlpTabMode.allCases) { mode in
+                    ForEach(AppConfig.OpenMediaTabMode.allCases) { mode in
                         Text(mode.rawValue).tag(mode)
                     }
                 }
@@ -38,17 +38,17 @@ struct YtDlpDownloaderTabView: View {
 
             switch tabMode {
             case .byUrl:
-                YtDlpUrlDownloadView(
+                OpenMediaDownloadByUrlView(
                     viewModel: urlViewModel,
                     saveDir: $saveDir
                 )
             case .byTitle:
-                YtDlpTitleSearchView(
+                OpenMediaDownloadByTitleView(
                     viewModel: titleViewModel,
                     saveDir: $saveDir
                 )
-            case .byBatch:
-                YtDlpBatchListView(
+            case .byTitleBatch:
+                OpenMediaDownloadByTitleBatchView(
                     viewModel: batchViewModel,
                     saveDir: $saveDir
                 )

@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// --- РЕЖИМ 2: ПОИСК ОДИНОЧНОГО ТРЕКА ПО НАЗВАНИЮ (ТОП-5) ---
-struct YtDlpTitleSearchView: View {
-    @ObservedObject var viewModel: YtDlpTitleSearchViewModel
+struct OpenMediaDownloadByTitleView: View {
+    @ObservedObject var viewModel: OpenMediaDownloadByTitleViewModel
     @Binding var saveDir: String
 
     var body: some View {
@@ -27,7 +27,7 @@ struct YtDlpTitleSearchView: View {
                                 .font(.caption.bold())
                                 .foregroundColor(.secondary)
                             Picker("", selection: $viewModel.searchSource) {
-                                ForEach(AppConfig.YtDlpSearchSource.allCases) { src in
+                                ForEach(AppConfig.OpenMeadiaByTitleSource.allCases) { src in
                                     Text(src.label).tag(src)
                                 }
                             }
@@ -35,7 +35,7 @@ struct YtDlpTitleSearchView: View {
                             .frame(width: 130)
                         }
 
-                        YtDlpPreferAudioToggleView(isOn: $viewModel.preferCleanAudio)
+                        OpenMediaPreferAudioToggleView(isOn: $viewModel.preferCleanAudio)
 
                         Button(action: {
                             viewModel.searchSingle()
@@ -47,12 +47,12 @@ struct YtDlpTitleSearchView: View {
                     }
 
                     // Строка 2 и 3: Общая таблица треков и настройки скачивания
-                    YtDlpTrackSelectionSectionView(
+                    OpenMediaTrackSelectionSectionView(
                         viewModel: viewModel,
                         emptyPlaceholderText: "Введите название трека и нажмите «Найти», чтобы сравнить варианты с YouTube и SoundCloud"
                     )
                     Divider()
-                    YtDlpDownloadOptionsBarView(
+                    OpenMediaDownloadOptionsBarView(
                         viewModel: viewModel
                     )
                 }
@@ -61,7 +61,7 @@ struct YtDlpTitleSearchView: View {
             .frame(maxHeight: .infinity)
 
             // Нижняя панель кнопок
-            YtDlpBottomActionBarView(
+            OpenMediaBottomActionBarView(
                 viewModel: viewModel,
                 saveDir: $saveDir
             )

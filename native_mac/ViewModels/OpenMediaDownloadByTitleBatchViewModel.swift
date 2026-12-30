@@ -3,10 +3,10 @@ import SwiftUI
 
 /// --- VIEWMODEL ПОДВКЛАДКИ 3: ПАКЕТНЫЙ ПОДБОР ПО ТРЕКЛИСТУ ИЛИ ФАЙЛУ ---
 @MainActor
-final class YtDlpBatchListViewModel: BaseYtDlpViewModel {
+final class OpenMediaDownloadByTitleBatchViewModel: BaseOpenMediaDownloadViewModel {
     @Published var batchText: String = ""
     @Published var loadedFileName: String? = nil
-    @Published var searchSource: AppConfig.YtDlpBatchSource = .youtube
+    @Published var searchSource: AppConfig.OpenMediaByTitleBatchSource = .youtube
     @Published var preferCleanAudio: Bool = true
 
     init() {
@@ -18,7 +18,7 @@ final class YtDlpBatchListViewModel: BaseYtDlpViewModel {
         )
     }
 
-    var searchResults: [YtDlpTrackItem] {
+    var searchResults: [OpenMediaTrackItem] {
         get { items }
         set { items = newValue }
     }
@@ -65,7 +65,7 @@ final class YtDlpBatchListViewModel: BaseYtDlpViewModel {
         runner.fetchJson(
             args: args,
             statusMessage: "⏳ Пакетный поиск по списку (\(queries.count) строк, источник: \(searchSource.label))...",
-            as: YtDlpResolveResponse.self
+            as: OpenMediaResolveResponse.self
         ) { [weak self] response in
             guard let self else { return }
             self.items = response.items

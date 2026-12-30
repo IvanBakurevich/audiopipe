@@ -3,9 +3,9 @@ import SwiftUI
 
 /// --- VIEWMODEL ПОДВКЛАДКИ 2: ПОИСК ОДИНОЧНОГО ТРЕКА ПО НАЗВАНИЮ ---
 @MainActor
-final class YtDlpTitleSearchViewModel: BaseYtDlpViewModel {
+final class OpenMediaDownloadByTitleViewModel: BaseOpenMediaDownloadViewModel {
     @Published var searchQuery: String = ""
-    @Published var searchSource: AppConfig.YtDlpSearchSource = .both
+    @Published var searchSource: AppConfig.OpenMeadiaByTitleSource = .all
     @Published var preferCleanAudio: Bool = true
 
     init() {
@@ -17,7 +17,7 @@ final class YtDlpTitleSearchViewModel: BaseYtDlpViewModel {
         )
     }
 
-    var searchResults: [YtDlpTrackItem] {
+    var searchResults: [OpenMediaTrackItem] {
         get { items }
         set { items = newValue }
     }
@@ -35,7 +35,7 @@ final class YtDlpTitleSearchViewModel: BaseYtDlpViewModel {
         runner.fetchJson(
             args: args,
             statusMessage: "⏳ Поиск «\(trimmed)» (\(searchSource.label))...",
-            as: YtDlpResolveResponse.self
+            as: OpenMediaResolveResponse.self
         ) { [weak self] response in
             guard let self else { return }
             self.items = response.items

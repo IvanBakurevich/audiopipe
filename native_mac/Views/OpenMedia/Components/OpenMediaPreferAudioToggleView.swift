@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// --- КОМПОНЕНТ: ЧЕКБОКС «ПРИОРИТЕТ АУДИО» С ПОДСКАЗКОЙ (?) ---
-struct YtDlpPreferAudioToggleView: View {
+struct OpenMediaPreferAudioToggleView: View {
     @Binding var isOn: Bool
     @State private var showHintPopover: Bool = false
 

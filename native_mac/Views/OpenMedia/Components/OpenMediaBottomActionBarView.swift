@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// --- КОМПОНЕНТ: НИЖНЯЯ ПАНЕЛЬ КНОПОК ЗАГРУЗКИ И ОСТАНОВКИ ---
-struct YtDlpBottomActionBarView: View {
-    @ObservedObject var viewModel: BaseYtDlpViewModel
+struct OpenMediaBottomActionBarView: View {
+    @ObservedObject var viewModel: BaseOpenMediaDownloadViewModel
     @Binding var saveDir: String
 
     @State private var showFormatFallbackAlert: Bool = false

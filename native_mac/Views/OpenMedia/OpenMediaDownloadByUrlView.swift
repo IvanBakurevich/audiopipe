@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// --- РЕЖИМ 1: ЗАГРУЗКА YT-DLP ПО ССЫЛКЕ (URL) ---
-struct YtDlpUrlDownloadView: View {
-    @ObservedObject var viewModel: YtDlpUrlViewModel
+struct OpenMediaDownloadByUrlView: View {
+    @ObservedObject var viewModel: OpenMediaDownloadByUrlViewModel
     @Binding var saveDir: String
 
     @State private var showUrlExamplesPopover: Bool = false
@@ -105,12 +105,12 @@ struct YtDlpUrlDownloadView: View {
                     }
 
                     // Строка 2 и 3: Общая таблица треков и настройки скачивания
-                    YtDlpTrackSelectionSectionView(
+                    OpenMediaTrackSelectionSectionView(
                         viewModel: viewModel,
                         emptyPlaceholderText: "Вставьте ссылку на трек или плейлист и нажмите «Найти», чтобы загрузить список дорожек"
                     )
                     Divider()
-                    YtDlpDownloadOptionsBarView(
+                    OpenMediaDownloadOptionsBarView(
                         viewModel: viewModel
                     )
                 }
@@ -119,7 +119,7 @@ struct YtDlpUrlDownloadView: View {
             .frame(maxHeight: .infinity)
 
             // Нижняя панель кнопок
-            YtDlpBottomActionBarView(
+            OpenMediaBottomActionBarView(
                 viewModel: viewModel,
                 saveDir: $saveDir
             )

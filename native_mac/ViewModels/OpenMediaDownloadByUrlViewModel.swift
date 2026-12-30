@@ -3,20 +3,20 @@ import SwiftUI
 
 /// --- VIEWMODEL ПОДВКЛАДКИ 1: ЗАГРУЗКА ПО ССЫЛКЕ (URL) ---
 @MainActor
-final class YtDlpUrlViewModel: BaseYtDlpViewModel {
+final class OpenMediaDownloadByUrlViewModel: BaseOpenMediaDownloadViewModel {
     @Published var url: String = "" {
         didSet {
             if oldValue != url {
-                let analysis = YtDlpUrlAnalyzer.analyze(trimmedUrl)
+                let analysis = OpenMediaUrlAnalyzer.analyze(trimmedUrl)
                 resolveMode = analysis.defaultMode
             }
         }
     }
 
-    @Published var resolveMode: YtDlpUrlResolveMode = .single
+    @Published var resolveMode: OpenMediaUrlResolveMode = .single
     @Published var resolvedPlaylistTitle: String? = nil
 
-    var resolvedItems: [YtDlpTrackItem] {
+    var resolvedItems: [OpenMediaTrackItem] {
         get { items }
         set { items = newValue }
     }
@@ -25,8 +25,8 @@ final class YtDlpUrlViewModel: BaseYtDlpViewModel {
         url.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    var urlAnalysis: YtDlpUrlAnalysis {
-        YtDlpUrlAnalyzer.analyze(trimmedUrl)
+    var urlAnalysis: OpenMediaUrlAnalysis {
+        OpenMediaUrlAnalyzer.analyze(trimmedUrl)
     }
 
     func resolveUrl() {
@@ -46,7 +46,7 @@ final class YtDlpUrlViewModel: BaseYtDlpViewModel {
         runner.fetchJson(
             args: args,
             statusMessage: "⏳ Получение информации по ссылке (\(mode.label))...",
-            as: YtDlpResolveResponse.self
+            as: OpenMediaResolveResponse.self
         ) { [weak self] response in
             guard let self else { return }
             self.resolvedPlaylistTitle = response.playlistTitle

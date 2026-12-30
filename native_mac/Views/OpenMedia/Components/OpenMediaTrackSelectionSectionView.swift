@@ -1,15 +1,15 @@
 import SwiftUI
 
 /// --- КОМПОНЕНТ: ТАБЛИЦА ВЫБОРА ТРЕКОВ ---
-struct YtDlpTrackSelectionSectionView: View {
-    @ObservedObject var viewModel: BaseYtDlpViewModel
+struct OpenMediaTrackSelectionSectionView: View {
+    @ObservedObject var viewModel: BaseOpenMediaDownloadViewModel
     let emptyPlaceholderText: String
 
     private var areAllSelected: Bool {
         !viewModel.items.isEmpty && viewModel.selectedItems.count == viewModel.items.count
     }
 
-    private func selectionBinding(for item: YtDlpTrackItem) -> Binding<Bool> {
+    private func selectionBinding(for item: OpenMediaTrackItem) -> Binding<Bool> {
         Binding(
             get: {
                 viewModel.items.first(where: { $0.id == item.id })?.isSelected ?? false

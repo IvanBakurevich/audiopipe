@@ -12,7 +12,7 @@ enum AppConfig {
     }
 
     enum AppTab: String, CaseIterable, Identifiable {
-        case ytDlp = "Загрузка Youtube/SoundCloud"
+        case openMedia = "Загрузка Youtube/SoundCloud"
         case yellowWave = "Загрузка YellowWave"
         case converter = "Конвертация медиа"
         case enumerator = "Нумерация медиа"
@@ -21,8 +21,8 @@ enum AppConfig {
 
         var icon: String {
             switch self {
-            case .ytDlp: return "arrow.down.circle"
-            case .yellowWave: return "music.note.list"
+            case .openMedia: return "arrow.down.circle"
+            case .yellowWave: return "arrow.down.circle"
             case .converter: return "arrow.triangle.2.circlepath"
             case .enumerator: return "list.number"
             }
@@ -133,16 +133,16 @@ enum AppConfig {
         }
     }
 
-    enum YtDlpTabMode: String, CaseIterable, Identifiable {
-        case byUrl = "Ссылка (URL)"
-        case byTitle = "Название трека"
-        case byBatch = "Треклист / Файл"
+    enum OpenMediaTabMode: String, CaseIterable, Identifiable {
+        case byUrl = "По ссылке"
+        case byTitle = "По названию"
+        case byTitleBatch = "По треклисту"
 
         var id: String { rawValue }
     }
 
-    enum YtDlpSearchSource: String, CaseIterable, Identifiable {
-        case both
+    enum OpenMeadiaByTitleSource: String, CaseIterable, Identifiable {
+        case all
         case youtube
         case soundcloud
 
@@ -150,14 +150,14 @@ enum AppConfig {
 
         var label: String {
             switch self {
-            case .both: return "Все"
+            case .all: return "Все"
             case .youtube: return "YouTube"
             case .soundcloud: return "SoundCloud"
             }
         }
     }
 
-    enum YtDlpBatchSource: String, CaseIterable, Identifiable {
+    enum OpenMediaByTitleBatchSource: String, CaseIterable, Identifiable {
         case youtube
         case soundcloud
 
@@ -171,7 +171,7 @@ enum AppConfig {
         }
     }
 
-    enum YtDlpDownloadFormat: String, CaseIterable, Identifiable {
+    enum OpenMediaDownloadFormat: String, CaseIterable, Identifiable {
         case mp3Best = "mp3_best"
         case m4aBest = "m4a_best"
         case mp4Best = "mp4_best"
@@ -193,7 +193,7 @@ enum AppConfig {
         }
     }
 
-    enum YtDlpTrackNamingPattern: String, CaseIterable, Identifiable {
+    enum OpenMediaTrackNamingPattern: String, CaseIterable, Identifiable {
         case title
         case indexTitle = "index_title"
 

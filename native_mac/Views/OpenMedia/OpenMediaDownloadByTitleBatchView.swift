@@ -2,8 +2,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// --- РЕЖИМ 3: ПАКЕТНЫЙ ПОДБОР ПО ТРЕКЛИСТУ ИЛИ .TXT ФАЙЛУ ---
-struct YtDlpBatchListView: View {
-    @ObservedObject var viewModel: YtDlpBatchListViewModel
+struct OpenMediaDownloadByTitleBatchView: View {
+    @ObservedObject var viewModel: OpenMediaDownloadByTitleBatchViewModel
     @Binding var saveDir: String
 
     @State private var draftText: String = ""
@@ -100,7 +100,7 @@ struct YtDlpBatchListView: View {
                                 .font(.caption.bold())
                                 .foregroundColor(.secondary)
                             Picker("", selection: $viewModel.searchSource) {
-                                ForEach(AppConfig.YtDlpBatchSource.allCases) { src in
+                                ForEach(AppConfig.OpenMediaByTitleBatchSource.allCases) { src in
                                     Text(src.label).tag(src)
                                 }
                             }
@@ -108,7 +108,7 @@ struct YtDlpBatchListView: View {
                             .frame(width: 130)
                         }
 
-                        YtDlpPreferAudioToggleView(isOn: $viewModel.preferCleanAudio)
+                        OpenMediaPreferAudioToggleView(isOn: $viewModel.preferCleanAudio)
 
                         Button(action: {
                             viewModel.searchBatch()
@@ -120,12 +120,12 @@ struct YtDlpBatchListView: View {
                     }
 
                     // Строка 2 и 3: Общая таблица треков и настройки скачивания
-                    YtDlpTrackSelectionSectionView(
+                    OpenMediaTrackSelectionSectionView(
                         viewModel: viewModel,
                         emptyPlaceholderText: "Введите список треков вручную или загрузите .txt файл, затем нажмите «Найти»"
                     )
                     Divider()
-                    YtDlpDownloadOptionsBarView(
+                    OpenMediaDownloadOptionsBarView(
                         viewModel: viewModel
                     )
                 }
@@ -134,7 +134,7 @@ struct YtDlpBatchListView: View {
             .frame(maxHeight: .infinity)
 
             // Нижняя панель кнопок
-            YtDlpBottomActionBarView(
+            OpenMediaBottomActionBarView(
                 viewModel: viewModel,
                 saveDir: $saveDir
             )

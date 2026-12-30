@@ -1,7 +1,7 @@
 import Foundation
 
 /// Режимы разбора прямой ссылки на первой подвкладке
-enum YtDlpUrlResolveMode: String, CaseIterable, Identifiable {
+enum OpenMediaUrlResolveMode: String, CaseIterable, Identifiable {
     case single
     case playlist
     case jamUrl25 = "jam_url_25"
@@ -24,13 +24,13 @@ enum YtDlpUrlResolveMode: String, CaseIterable, Identifiable {
 }
 
 /// Результат анализа вставленной ссылки: валидность, доступные опции и рекомендуемый режим
-struct YtDlpUrlAnalysis {
+struct OpenMediaUrlAnalysis {
     let isValid: Bool
     let isInvalidInput: Bool
-    let availableModes: [YtDlpUrlResolveMode]
-    let defaultMode: YtDlpUrlResolveMode
+    let availableModes: [OpenMediaUrlResolveMode]
+    let defaultMode: OpenMediaUrlResolveMode
 
-    static let empty = YtDlpUrlAnalysis(
+    static let empty = OpenMediaUrlAnalysis(
         isValid: false,
         isInvalidInput: false,
         availableModes: [.single],
@@ -39,8 +39,8 @@ struct YtDlpUrlAnalysis {
 }
 
 /// Изолированный анализатор ссылок YouTube и SoundCloud
-enum YtDlpUrlAnalyzer {
-    static func analyze(_ rawUrl: String) -> YtDlpUrlAnalysis {
+enum OpenMediaUrlAnalyzer {
+    static func analyze(_ rawUrl: String) -> OpenMediaUrlAnalysis {
         let trimmed = rawUrl.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
             return .empty
@@ -51,7 +51,7 @@ enum YtDlpUrlAnalyzer {
               scheme == "http" || scheme == "https",
               let host = parsed.host?.lowercased()
         else {
-            return YtDlpUrlAnalysis(isValid: false, isInvalidInput: true, availableModes: [.single], defaultMode: .single)
+            return OpenMediaUrlAnalysis(isValid: false, isInvalidInput: true, availableModes: [.single], defaultMode: .single)
         }
 
         let isYoutube = host == "youtu.be" || host == "youtube.com" || host.hasSuffix(".youtube.com")
@@ -59,7 +59,7 @@ enum YtDlpUrlAnalyzer {
         let hasPath = parsed.path.count > 1 || (parsed.query?.isEmpty == false)
 
         guard (isYoutube || isSoundCloud) && hasPath else {
-            return YtDlpUrlAnalysis(isValid: false, isInvalidInput: true, availableModes: [.single], defaultMode: .single)
+            return OpenMediaUrlAnalysis(isValid: false, isInvalidInput: true, availableModes: [.single], defaultMode: .single)
         }
 
         if isYoutube {
@@ -69,7 +69,7 @@ enum YtDlpUrlAnalyzer {
         }
     }
 
-    private static func analyzeYoutube(_ url: URL) -> YtDlpUrlAnalysis {
+    private static func analyzeYoutube(_ url: URL) -> OpenMediaUrlAnalysis {
         let pathLower = url.path.lowercased()
         let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
         let queryItems = components?.queryItems ?? []
@@ -85,7 +85,7 @@ enum YtDlpUrlAnalyzer {
 
         // 1. Чистая страница плейлиста (/playlist?list=...) без конкретного видео
         if isDedicatedPlaylistPage && hasList && !hasVideo {
-            return YtDlpUrlAnalysis(
+            return OpenMediaUrlAnalysis(
                 isValid: true,
                 isInvalidInput: false,
                 availableModes: [.playlist],
@@ -96,14 +96,14 @@ enum YtDlpUrlAnalyzer {
         // 2. Ссылка с конкретным видео + привязанным списком (?v=XX&list=YY)
         if hasVideo && hasList {
             if isJamList {
-                return YtDlpUrlAnalysis(
+                return OpenMediaUrlAnalysis(
                     isValid: true,
                     isInvalidInput: false,
                     availableModes: [.jamUrl25, .jamUrl50, .jamTrack25, .jamTrack50, .single],
                     defaultMode: .jamUrl25
                 )
             }
-            return YtDlpUrlAnalysis(
+            return OpenMediaUrlAnalysis(
                 isValid: true,
                 isInvalidInput: false,
                 availableModes: [.playlist, .single, .jamTrack25, .jamTrack50],
@@ -113,7 +113,7 @@ enum YtDlpUrlAnalyzer {
 
         // 3. Одиночное видео без list= -> скачать трек или сгенерировать Джем по треку (25/50)
         if hasVideo {
-            return YtDlpUrlAnalysis(
+            return OpenMediaUrlAnalysis(
                 isValid: true,
                 isInvalidInput: false,
                 availableModes: [.single, .jamTrack25, .jamTrack50],
@@ -121,16 +121,16 @@ enum YtDlpUrlAnalyzer {
             )
         }
 
-        return YtDlpUrlAnalysis(isValid: true, isInvalidInput: false, availableModes: [.single], defaultMode: .single)
+        return OpenMediaUrlAnalysis(isValid: true, isInvalidInput: false, availableModes: [.single], defaultMode: .single)
     }
 
-    private static func analyzeSoundCloud(_ url: URL) -> YtDlpUrlAnalysis {
+    private static func analyzeSoundCloud(_ url: URL) -> OpenMediaUrlAnalysis {
         let pathLower = url.path.lowercased()
         let queryLower = (url.query ?? "").lowercased()
 
         // Чистый плейлист/альбом SoundCloud (/author/sets/album)
         if pathLower.contains("/sets/") {
-            return YtDlpUrlAnalysis(
+            return OpenMediaUrlAnalysis(
                 isValid: true,
                 isInvalidInput: false,
                 availableModes: [.playlist],
@@ -140,7 +140,7 @@ enum YtDlpUrlAnalyzer {
 
         // Одиночный трек, открытый из сета (/author/track?in=author/sets/album)
         if queryLower.contains("in=") && queryLower.contains("/sets/") {
-            return YtDlpUrlAnalysis(
+            return OpenMediaUrlAnalysis(
                 isValid: true,
                 isInvalidInput: false,
                 availableModes: [.single, .playlist],
@@ -149,7 +149,7 @@ enum YtDlpUrlAnalyzer {
         }
 
         // Обычный одиночный трек SoundCloud
-        return YtDlpUrlAnalysis(
+        return OpenMediaUrlAnalysis(
             isValid: true,
             isInvalidInput: false,
             availableModes: [.single],
