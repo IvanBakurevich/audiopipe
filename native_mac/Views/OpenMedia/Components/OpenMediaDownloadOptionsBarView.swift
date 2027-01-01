@@ -38,7 +38,8 @@ struct OpenMediaDownloadOptionsBarView: View {
 
             HStack(spacing: 6) {
                 Toggle("Подпапка:", isOn: $viewModel.createSubfolder)
-                    .toggleStyle(.checkbox)
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
                     .font(.caption.bold())
                     .fixedSize()
 

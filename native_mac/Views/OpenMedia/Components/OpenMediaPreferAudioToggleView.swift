@@ -10,7 +10,8 @@ struct OpenMediaPreferAudioToggleView: View {
     var body: some View {
         HStack(spacing: 4) {
             Toggle("Приоритет аудио", isOn: $isOn)
-                .toggleStyle(.checkbox)
+                .toggleStyle(.switch)
+                .controlSize(.small)
                 .font(.caption.bold())
                 .fixedSize()
 

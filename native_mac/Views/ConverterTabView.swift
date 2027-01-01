@@ -70,12 +70,7 @@ struct ConverterTabView: View {
                     HStack {
                         TextField("Укажите путь или выберите объект через Finder...", text: $inputPath)
                             .textFieldStyle(.roundedBorder)
-                        Button("📄 Выбрать файл") {
-                            SystemFilePicker.pick(chooseDirectory: false, initialPath: inputPath) { inputPath = $0 }
-                        }
-                        Button("📁 Выбрать папку") {
-                            SystemFilePicker.pick(chooseDirectory: true, initialPath: inputPath) { inputPath = $0 }
-                        }
+                        FilePickerButton(path: $inputPath, mode: .fileOrDirectory)
                     }
                 }
                 .padding(4)

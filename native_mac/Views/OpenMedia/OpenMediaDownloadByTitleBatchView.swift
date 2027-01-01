@@ -45,6 +45,7 @@ struct OpenMediaDownloadByTitleBatchView: View {
                                     .frame(maxWidth: .infinity)
                                 }
                                 .buttonStyle(.bordered)
+                                .nativeButtonHover()
                                 .sheet(isPresented: $showEditorSheet) {
                                     VStack(alignment: .leading, spacing: 10) {
                                         Text("Редактор списка треков")
@@ -90,6 +91,7 @@ struct OpenMediaDownloadByTitleBatchView: View {
                                     Label("Из файла", systemImage: "doc.text")
                                 }
                                 .buttonStyle(.bordered)
+                                .nativeButtonHover()
                                 .fixedSize()
                                 .help("Загрузить список треков из текстового файла (.txt)")
                             }
@@ -116,6 +118,7 @@ struct OpenMediaDownloadByTitleBatchView: View {
                             Label("Найти", systemImage: "magnifyingglass")
                         }
                         .buttonStyle(.bordered)
+                        .nativeButtonHover()
                         .disabled(viewModel.runner.isRunning || viewModel.parsedQueries.isEmpty)
                     }
                     Divider()
@@ -149,7 +152,11 @@ struct OpenMediaDownloadByTitleBatchView: View {
     }
 
     private func importFromTxtFile() {
-        SystemFilePicker.pick(chooseDirectory: false, initialPath: saveDir, allowedTypes: [.plainText]) { filePath in
+        SystemFilePicker.pick(
+            mode: .file,
+            initialPath: saveDir,
+            allowedTypes: [.plainText]
+        ) { filePath in
             viewModel.importFromFile(path: filePath)
         }
     }

@@ -29,10 +29,7 @@ struct OpenMediaDownloadTabView: View {
                     TextField("Путь сохранения...", text: $saveDir)
                         .textFieldStyle(.roundedBorder)
                         .frame(maxWidth: .infinity)
-                    Button("📁 Выбрать") {
-                        SystemFilePicker.pick(chooseDirectory: true, initialPath: saveDir) { saveDir = $0 }
-                    }
-                    .fixedSize()
+                    FilePickerButton(path: $saveDir, mode: .directory)
                 }
             }
 

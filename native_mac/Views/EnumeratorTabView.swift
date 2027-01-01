@@ -68,9 +68,7 @@ struct EnumeratorTabView: View {
                     HStack {
                         TextField("Укажите путь к директории...", text: $folderPath)
                             .textFieldStyle(.roundedBorder)
-                        Button("📁 Выбрать папку") {
-                            SystemFilePicker.pick(chooseDirectory: true, initialPath: folderPath) { folderPath = $0 }
-                        }
+                        FilePickerButton(path: $folderPath, mode: .directory)
                     }
                 }
                 .padding(4)
