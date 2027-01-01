@@ -3,7 +3,6 @@ import SwiftUI
 /// --- КОМПОНЕНТ: ЧЕКБОКС «ПРИОРИТЕТ АУДИО» С ПОДСКАЗКОЙ (?) ---
 struct OpenMediaPreferAudioToggleView: View {
     @Binding var isOn: Bool
-    @State private var showHintPopover: Bool = false
 
     private let hintText = "Добавляет уточнение «Audio» к поисковому запросу, снижая вероятность попадания видеоклипов.\nРаботает только для YouTube."
 
@@ -15,16 +14,7 @@ struct OpenMediaPreferAudioToggleView: View {
                 .font(.caption.bold())
                 .fixedSize()
 
-            Button(action: {
-                showHintPopover.toggle()
-            }) {
-                Image(systemName: "questionmark.circle")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
-            .buttonStyle(.borderless)
-            .help(hintText)
-            .popover(isPresented: $showHintPopover, arrowEdge: .bottom) {
+            HelpPopoverButton(helpText: hintText) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Приоритет аудио")
                         .font(.headline)

@@ -19,46 +19,7 @@ struct OpenMediaDownloadByUrlView: View {
                                     .font(.caption.bold())
                                     .foregroundColor(.secondary)
 
-                                Button(action: {
-                                    showUrlExamplesPopover.toggle()
-                                }) {
-                                    Image(systemName: "questionmark.circle")
-                                        .font(.caption)
-                                        .foregroundColor(.secondary)
-                                }
-                                .buttonStyle(.borderless)
-                                .help("Показать примеры поддерживаемых ссылок")
-                                .popover(isPresented: $showUrlExamplesPopover, arrowEdge: .trailing) {
-                                    VStack(alignment: .leading, spacing: 8) {
-                                        Text("Примеры поддерживаемых ссылок")
-                                            .font(.headline)
-
-                                        VStack(alignment: .leading, spacing: 2) {
-                                            Text("YouTube:")
-                                                .font(.caption.bold())
-                                                .foregroundStyle(.primary)
-                                            Text(verbatim: "https://youtube.com")
-                                            Text(verbatim: "https://youtube.com")
-                                            Text(verbatim: "https://youtube.com  (Джем)")
-                                        }
-                                        .font(.caption2.monospaced())
-                                        .foregroundStyle(.secondary)
-
-                                        Divider()
-
-                                        VStack(alignment: .leading, spacing: 2) {
-                                            Text("SoundCloud:")
-                                                .font(.caption.bold())
-                                                .foregroundStyle(.primary)
-                                            Text(verbatim: "https://soundcloud.com")
-                                            Text(verbatim: "https://soundcloud.com")
-                                        }
-                                        .font(.caption2.monospaced())
-                                        .foregroundStyle(.secondary)
-                                    }
-                                    .padding(12)
-                                    .frame(width: 430)
-                                }
+                                OpenMediaUrlResolveModesHelpPopoverButton()
 
                                 Spacer()
 
@@ -94,14 +55,10 @@ struct OpenMediaDownloadByUrlView: View {
                             .frame(width: 175)
                             .disabled(!viewModel.urlAnalysis.isValid || viewModel.urlAnalysis.availableModes.count <= 1)
                         }
-
-                        Button(action: {
-                            viewModel.resolveUrl()
-                        }) {
-                            Label("Найти", systemImage: "magnifyingglass")
-                        }
-                        .buttonStyle(.bordered)
-                        .disabled(viewModel.runner.isRunning || !viewModel.urlAnalysis.isValid)
+                        SearchActionButton(
+                            isDisabled: viewModel.runner.isRunning || !viewModel.urlAnalysis.isValid,
+                            action: viewModel.resolveUrl
+                        )
                     }
                     Divider()
                     // Строка 2 и 3: Общая таблица треков и настройки скачивания

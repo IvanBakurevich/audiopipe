@@ -6,7 +6,6 @@ struct OpenMediaDownloadByTitleBatchView: View {
     @ObservedObject var viewModel: OpenMediaDownloadByTitleBatchViewModel
     @Binding var saveDir: String
 
-    @State private var draftText: String = ""
     @State private var showEditorSheet: Bool = false
 
     var body: some View {
@@ -30,10 +29,9 @@ struct OpenMediaDownloadByTitleBatchView: View {
                             }
 
                             HStack(spacing: 6) {
-                                Button(action: {
-                                    draftText = viewModel.batchText
+                                Button {
                                     showEditorSheet = true
-                                }) {
+                                } label: {
                                     HStack(spacing: 6) {
                                         Image(systemName: "square.and.pencil")
                                         Text(viewModel.parsedQueries.isEmpty
@@ -44,53 +42,16 @@ struct OpenMediaDownloadByTitleBatchView: View {
                                     }
                                     .frame(maxWidth: .infinity)
                                 }
-                                .buttonStyle(.bordered)
                                 .nativeButtonHover()
                                 .sheet(isPresented: $showEditorSheet) {
-                                    VStack(alignment: .leading, spacing: 10) {
-                                        Text("Редактор списка треков")
-                                            .font(.headline)
-                                        Text("Вставьте или отредактируйте названия треков (по одному на строке). Нажмите «Сохранить», чтобы применить изменения.")
-                                            .font(.caption)
-                                            .foregroundColor(.secondary)
-
-                                        TextEditor(text: $draftText)
-                                            .font(.system(.callout, design: .monospaced))
-                                            .frame(height: 220)
-                                            .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.gray.opacity(0.3)))
-
-                                        HStack {
-                                            Button("Очистить") {
-                                                draftText = ""
-                                            }
-                                            .buttonStyle(.borderless)
-                                            .foregroundColor(.secondary)
-
-                                            Spacer()
-
-                                            Button("Отмена") {
-                                                closeEditorAndClearFocus()
-                                            }
-                                            .buttonStyle(.bordered)
-                                            .keyboardShortcut(.cancelAction)
-
-                                            Button("Сохранить") {
-                                                viewModel.batchText = draftText
-                                                viewModel.loadedFileName = nil
-                                                closeEditorAndClearFocus()
-                                            }
-                                            .buttonStyle(.borderedProminent)
-                                            .keyboardShortcut(.return, modifiers: .command)
-                                        }
+                                    OpenMediaBatchEditorSheet(initialText: viewModel.batchText) { updatedText in
+                                        viewModel.batchText = updatedText
+                                        viewModel.loadedFileName = nil
                                     }
-                                    .padding(16)
-                                    .frame(width: 480)
                                 }
-
                                 Button(action: importFromTxtFile) {
                                     Label("Из файла", systemImage: "doc.text")
                                 }
-                                .buttonStyle(.bordered)
                                 .nativeButtonHover()
                                 .fixedSize()
                                 .help("Загрузить список треков из текстового файла (.txt)")
@@ -112,14 +73,10 @@ struct OpenMediaDownloadByTitleBatchView: View {
 
                         OpenMediaPreferAudioToggleView(isOn: $viewModel.preferCleanAudio)
 
-                        Button(action: {
-                            viewModel.searchBatch()
-                        }) {
-                            Label("Найти", systemImage: "magnifyingglass")
-                        }
-                        .buttonStyle(.bordered)
-                        .nativeButtonHover()
-                        .disabled(viewModel.runner.isRunning || viewModel.parsedQueries.isEmpty)
+                        SearchActionButton(
+                            isDisabled: viewModel.runner.isRunning || viewModel.parsedQueries.isEmpty,
+                            action: viewModel.searchBatch
+                        )
                     }
                     Divider()
                     // Строка 2 и 3: Общая таблица треков и настройки скачивания
@@ -141,13 +98,6 @@ struct OpenMediaDownloadByTitleBatchView: View {
                 viewModel: viewModel,
                 saveDir: $saveDir
             )
-        }
-    }
-
-    private func closeEditorAndClearFocus() {
-        showEditorSheet = false
-        DispatchQueue.main.async {
-            NSApp.keyWindow?.makeFirstResponder(nil)
         }
     }
 

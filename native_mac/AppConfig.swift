@@ -141,7 +141,7 @@ enum AppConfig {
         var id: String { rawValue }
     }
 
-    enum OpenMeadiaByTitleSource: String, CaseIterable, Identifiable {
+    enum OpenMediaByTitleSource: String, CaseIterable, Identifiable {
         case all
         case youtube
         case soundcloud

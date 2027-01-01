@@ -34,7 +34,6 @@ struct OpenMediaBottomActionBarView: View {
                 Text("⏹ Остановить")
                     .frame(width: 130)
             }
-            .buttonStyle(.bordered)
             .controlSize(.large)
             .disabled(!viewModel.runner.isRunning)
         }

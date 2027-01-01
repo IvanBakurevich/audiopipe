@@ -27,7 +27,7 @@ struct OpenMediaDownloadByTitleView: View {
                                 .font(.caption.bold())
                                 .foregroundColor(.secondary)
                             Picker("", selection: $viewModel.searchSource) {
-                                ForEach(AppConfig.OpenMeadiaByTitleSource.allCases) { src in
+                                ForEach(AppConfig.OpenMediaByTitleSource.allCases) { src in
                                     Text(src.label).tag(src)
                                 }
                             }
@@ -37,13 +37,10 @@ struct OpenMediaDownloadByTitleView: View {
 
                         OpenMediaPreferAudioToggleView(isOn: $viewModel.preferCleanAudio)
 
-                        Button(action: {
-                            viewModel.searchSingle()
-                        }) {
-                            Label("Найти", systemImage: "magnifyingglass")
-                        }
-                        .buttonStyle(.bordered)
-                        .disabled(viewModel.runner.isRunning || viewModel.searchQuery.trimmingCharacters(in: .whitespaces).isEmpty)
+                        SearchActionButton(
+                            isDisabled: viewModel.runner.isRunning || viewModel.searchQuery.trimmingCharacters(in: .whitespaces).isEmpty,
+                            action: viewModel.searchSingle
+                        )
                     }
                     Divider()
                     // Строка 2 и 3: Общая таблица треков и настройки скачивания

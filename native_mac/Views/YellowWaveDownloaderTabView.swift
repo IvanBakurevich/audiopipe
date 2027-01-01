@@ -247,7 +247,6 @@ struct YellowWaveDownloaderTabView: View {
                         Label("Настроить параметры", systemImage: "slider.horizontal.3")
                             .font(.caption)
                     }
-                    .buttonStyle(.bordered)
                     .controlSize(.small)
                     .popover(isPresented: $showClientPopover, arrowEdge: .top) {
                         VStack(alignment: .leading, spacing: 10) {
@@ -373,7 +372,6 @@ struct YellowWaveDownloaderTabView: View {
                     Text("⏹ Остановить")
                         .frame(width: 130)
                 }
-                .buttonStyle(.bordered)
                 .controlSize(.large)
                 .disabled(!runner.isRunning)
             }

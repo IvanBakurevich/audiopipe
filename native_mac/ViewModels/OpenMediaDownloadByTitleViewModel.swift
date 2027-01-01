@@ -5,7 +5,7 @@ import SwiftUI
 @MainActor
 final class OpenMediaDownloadByTitleViewModel: BaseOpenMediaDownloadViewModel {
     @Published var searchQuery: String = ""
-    @Published var searchSource: AppConfig.OpenMeadiaByTitleSource = .all
+    @Published var searchSource: AppConfig.OpenMediaByTitleSource = .all
     @Published var preferCleanAudio: Bool = true
 
     init() {

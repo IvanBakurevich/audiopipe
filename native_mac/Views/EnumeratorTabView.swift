@@ -186,7 +186,6 @@ struct EnumeratorTabView: View {
                     Text("↩️ Откатить")
                         .frame(width: 130)
                 }
-                .buttonStyle(.bordered)
                 .controlSize(.large)
                 .disabled(runner.isRunning || folderPath.trimmingCharacters(in: .whitespaces).isEmpty)
             }
